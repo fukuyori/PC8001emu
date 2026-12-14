@@ -36,7 +36,7 @@ The RTC implementation is adapted with reference to MAME's `upd1990a.cpp`
 MAME's `i8257.cpp` (Curt Coder, Carl). Both files are BSD-3-Clause.
 The retained license notice follows:
 
-Copyright (c) Curt Coder, hap, Carl. All rights reserved.
+Copyright (c) Curt Coder, hap, Carl, Angelo Salese. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:

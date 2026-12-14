@@ -9,12 +9,15 @@ VARIABLE CHECKS VARIABLE FAILURES
 : TEST-CORE ( -- )
  POWER
  $0000 READ BASIC-ROM C@ S" ROM mapped" CHECK
+ $0000 MEMORY@ BASIC-ROM C@ S" display/debug reads use mapped program bus" CHECK
  $99 $0000 WRITE $0000 READ BASIC-ROM C@ S" BASIC ROM write protection" CHECK
  $99 $6000 WRITE $6000 READ 255 S" empty ROM socket" CHECK
  $5A $8000 WRITE $8000 READ $5A S" expansion area RAM" CHECK
  $A5 $FFFF WRITE $FFFF READ $A5 S" RAM top" CHECK
  2 3 KEY-DOWN 2 PORT@ $F7 S" keyboard active low" CHECK
  2 3 KEY-UP 2 PORT@ 255 S" key released" CHECK
+ $AA $60 PORT! $80 $68 PORT! $BB $60 PORT!
+ DMA-REGS @ $BBAA S" mode write preserves shared DMA first-last flip" CHECK
  120 FRAMES-RUN
  VRAM 62208 S" boot DMA address F300" CHECK
  ROWS 20 S" boot 20 rows" CHECK STRIDE 120 S" boot stride" CHECK

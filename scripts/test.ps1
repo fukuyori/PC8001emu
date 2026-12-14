@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $sigma = (Get-Command $SigmaPath -CommandType Application -ErrorAction Stop).Source
-$tests = @('cpu', 'core', 'video', 'keyboard', 'sound', 'tape', 'tape-rom', 'disk', 'wait', 'rtc', 'host')
+$tests = @('cpu', 'core', 'video', 'keyboard', 'sound', 'tape', 'tape-rom', 'disk', 'wait', 'rtc', 'dma', 'host', 'integration')
 if ($Window) { $tests += 'window' }
 Push-Location -LiteralPath $root
 try {

@@ -26,7 +26,7 @@ CREATE PIXELS 640 200 * ALLOT
 : KEYS-UP ( -- ) KEY-ROWS 16 255 FILL ;
 : KEY-DOWN { row bit -- } KEY-ROWS row + DUP C@ 1 bit LSHIFT INVERT AND SWAP C! ;
 : KEY-UP { row bit -- } KEY-ROWS row + DUP C@ 1 bit LSHIFT OR SWAP C! ;
-: MEMORY@ ( address -- byte ) 65535 AND RAM + C@ ;
+: MEMORY@ ( address -- byte ) 65535 AND READ ;
 : ROMS-LOAD ( -- )
  S" roms/system/n80v110.rom" BASIC-ROM 24576 READ-EXACT
  S" roms/system/font.rom" FONT-ROM 2048 READ-EXACT ;
@@ -43,7 +43,7 @@ CREATE PIXELS 640 200 * ALLOT
   $80 OF CRT-INDEX @ CASE 0 OF value CURSOR-X ! ENDOF 1 OF value CURSOR-Y ! ENDOF ENDCASE ENDOF
  ENDCASE 1 CRT-INDEX +! ;
 : DMA! { value reg -- }
- reg 8 = IF value DMA-MODE ! 0 DMA-HIGH ! EXIT THEN
+ reg 8 = IF value DMA-MODE ! EXIT THEN
  DMA-REGS reg CELLS + { a }
  DMA-HIGH @ IF a @ 255 AND value 8 LSHIFT OR ELSE a @ $FF00 AND value OR THEN a !
  DMA-HIGH @ 0= DMA-HIGH ! ;
@@ -107,9 +107,9 @@ DEFER BEFORE-RESET ( -- ) DEFER BEFORE-POWER ( -- )
   2 OF value PCG! ENDOF
   $0C OF value port SOUND-OUT ENDOF $0D OF value port SOUND-OUT ENDOF
   $0E OF value port SOUND-OUT ENDOF $0F OF value port SOUND-OUT ENDOF
-  $50 OF value CRT-DATA! ENDOF $51 OF value CRT-CMD! ENDOF
+  $50 OF BOARD-STEP value CRT-DATA! ENDOF $51 OF BOARD-STEP value CRT-CMD! ENDOF
  ENDCASE ;
-\ The base machine has no memory WAIT or DMA bus arbitration yet (docs/status.md).
+\ Peripheral modules attach their reset and timing policies through the hooks above.
 : RESET-MACHINE ( -- )
  BEFORE-RESET BUS-RESET PORTS-RESET POWER-ON
  RAM 65536 ERASE RAM $6000 + 8192 255 FILL

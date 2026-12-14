@@ -32,7 +32,9 @@ ALSO Z80 ALSO PC8001 DEFINITIONS
 : TYPE-CHAR ( c -- )
  ASCII-KEY { row bit shifted }
  KEYS-UP row bit KEY-DOWN shifted IF 8 6 KEY-DOWN THEN
- 3 FRAMES-RUN KEYS-UP 3 FRAMES-RUN ;
+ \ ROM debounces modifiers and normal keys in separate delayed reads.
+ \ Four frames allow both reads with the combined WAIT and DMA model.
+ 4 FRAMES-RUN KEYS-UP 4 FRAMES-RUN ;
 : TYPE-TEXT { a n -- } n 0 ?DO a I + C@ TYPE-CHAR LOOP ;
 : TYPE-LINE ( a n -- ) TYPE-TEXT 13 TYPE-CHAR ;
 \ USB HID scancodes supplied by Sigma SCAN-HELD?.
