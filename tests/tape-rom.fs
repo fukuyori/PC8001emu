@@ -1,0 +1,44 @@
+\ SPDX-License-Identifier: GPL-3.0-or-later
+\ Requires the user-owned N-BASIC v1.10 and font ROMs under roms/system.
+\ Real keyboard matrix / ROM USART routines, with no patch to the ROM or BASIC RAM.
+INCLUDE src/machine.fs
+INCLUDE src/tape.fs
+INCLUDE src/keyboard.fs
+INCLUDE src/video.fs
+ALSO Z80 ALSO PC8001 DEFINITIONS
+VARIABLE CHECKS
+CREATE TEXT-ROW 80 ALLOT
+: ASSERT { flag a n -- }
+ flag 0= IF ." FAIL: " a n TYPE CR -1 THROW THEN 1 CHECKS +! ;
+: SCREEN-CONTAINS? { a n -- flag }
+ ROWS 0 DO
+  CRT-WIDTH 0 DO VRAM J STRIDE * + I + MEMORY@ TEXT-ROW I + C! LOOP
+  PORTS $30 + C@ 1 AND 0= IF
+   CRT-WIDTH 2/ 0 DO TEXT-ROW I 2* + C@ TEXT-ROW I + C! LOOP
+  THEN
+  TEXT-ROW PORTS $30 + C@ 1 AND IF CRT-WIDTH ELSE CRT-WIDTH 2/ THEN a n SEARCH
+  IF 2DROP TRUE UNLOOP EXIT THEN 2DROP
+ LOOP FALSE ;
+: TAPE-ROUNDTRIP { path length -- }
+ TAPE-CLOSE TAPE-EJECT POWER TAPE-RESET 120 FRAMES-RUN
+ S" NEC PC-8001 BASIC Ver 1.1" SCREEN-CONTAINS? S" N-BASIC ROM boots" ASSERT
+ S" 10 PRINT 12345*2" TYPE-LINE
+ path length TAPE-RECORD
+ S\" CSAVE \"TEST\"" TYPE-LINE 1000 FRAMES-RUN
+ TAPE-REC-BYTES @ 20 500 WITHIN S" ROM CSAVE emitted program bytes" ASSERT
+ TAPE-CLOSE
+ S" NEW" TYPE-LINE
+ path length TAPE-LOAD
+ S\" CLOAD \"TEST\"" TYPE-LINE 1000 FRAMES-RUN
+ S" Found:TEST" SCREEN-CONTAINS? S" ROM CLOAD found tape header" ASSERT
+ S" LIST" TYPE-LINE 30 FRAMES-RUN
+ S" 10 PRINT 12345*2" SCREEN-CONTAINS? S" CLOAD restores BASIC program" ASSERT
+ S" RUN" TYPE-LINE 30 FRAMES-RUN
+ S"  24690" SCREEN-CONTAINS? S" restored program executes arithmetic" ASSERT
+ TAPE-EJECT ;
+: TEST-ROM ( -- )
+ S" .work/tape-rom.cmt" TAPE-ROUNDTRIP
+ S" .work/tape-rom.t88" TAPE-ROUNDTRIP
+ DEPTH 0= S" stack balanced" ASSERT
+ ." Tape ROM: " CHECKS @ . ." checks passed (CMT and T88 CSAVE/NEW/CLOAD/LIST/RUN)" CR ;
+TEST-ROM BYE
