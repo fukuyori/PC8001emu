@@ -56,6 +56,7 @@ Sigma 0.15.2 は、保存アプリに渡した単独の `--version` を先に処
 ## 署名
 
 **確認した Sigma 0.15.2 の制限**：SAVESYS の読み込み処理が物理的なファイル末尾だけを調べるため、Authenticode の証明書トレーラーが後ろに付くと保存アプリを認識できません。実証明書を使わず、PE の証明書テーブルを模擬して、この問題を再現しています。`-Sign` は実際の署名に入る前にこの配置で起動できるか検査し、対応しないランタイムでは停止します。署名して配布するには、署名付き SAVESYS に対応した Sigma が必要です。
+[Sigma修正案](sigma-signing.md)をコピー上で検証しています。元のSigmaリポジトリと配布ランタイムには未適用です。
 
 `-Sign` を指定すると、リリーススクリプトはアプリの EXE と配布する Sigma の EXE を署名します。インストーラースクリプトは Inno Setup の `SignTool` と `SignedUninstaller=yes` を使い、Setup と Uninstall の署名を行います。Inno Setup が作る一時的な自己コピーの署名も同じ仕組みで扱います。[Inno Setup の SignTool](https://jrsoftware.org/inno-setup/documentation/topic_setup_signtool.htm)、[SignedUninstaller](https://jrsoftware.org/inno-setup/documentation/topic_setup_signeduninstaller.htm)
 

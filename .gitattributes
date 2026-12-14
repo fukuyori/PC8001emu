@@ -1,0 +1,2 @@
+# Preserve unified patch bytes when core.autocrlf is enabled.
+docs/patches/*.patch -text
