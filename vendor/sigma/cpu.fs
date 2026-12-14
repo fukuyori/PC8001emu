@@ -1,6 +1,9 @@
 \ Z80 instructions (NMOS), all of them, with the undocumented ones and the flag bits 5 and 3.
 \ Memory is the page table of bus.fs. Every access has its own time inside the instruction, so that a
 \ machine can add wait states ("contention") for the address that is on the bus at that time.
+\ Local PC8001emu extension (MIT): MEMORY-WAIT-XT adds a machine-specific
+\ wait to real memory cycles only: 0 opcode/M1, 1 data read, 2 data write.
+\ Synthetic HALT M1 cycles also call it; internal IDLE and I/O cycles do not.
 
 \ ---- Registers. Pairs are cells holding 16 bits; the high register is the second byte of the cell,
 \ the low one the first (Sigma runs on little-endian hosts only).
@@ -31,20 +34,24 @@ CREATE CONTEND-PAGES 256 ALLOT CONTEND-PAGES 256 ERASE
 VARIABLE CONTEND-XT  \ ( address -- )
 VARIABLE PORT-IN-XT  \ ( port -- byte )
 VARIABLE PORT-OUT-XT \ ( byte port -- )
+VARIABLE MEMORY-WAIT-XT \ ( address kind -- additional-T-states ), must be >= 0
 : NO-CONTEND ( address -- ) DROP ;
 : NO-PORT-IN ( port -- byte ) DROP 255 ;
 : NO-PORT-OUT ( byte port -- ) 2DROP ;
+: NO-MEMORY-WAIT ( address kind -- 0 ) 2DROP 0 ;
 : PORTS-RESET ( -- )
- CONTEND-PAGES 256 ERASE ['] NO-CONTEND CONTEND-XT ! ['] NO-PORT-IN PORT-IN-XT ! ['] NO-PORT-OUT PORT-OUT-XT ! ;
+ CONTEND-PAGES 256 ERASE ['] NO-CONTEND CONTEND-XT ! ['] NO-PORT-IN PORT-IN-XT ! ['] NO-PORT-OUT PORT-OUT-XT !
+ ['] NO-MEMORY-WAIT MEMORY-WAIT-XT ! ;
 PORTS-RESET
 
 TEXT: +T ( n -- ) CYCLES +!
+TEXT: MEMORY-WAIT ( address kind -- address ) OVER SWAP MEMORY-WAIT-XT @ EXECUTE CYCLES +!
 TEXT: CONTEND ( address -- address ) DUP 8 RSHIFT CONTEND-PAGES + C@ IF DUP CONTEND-XT @ EXECUTE THEN
 \ Memory-mapped I/O sees in IO-CYCLE the second T-state of the cycle, when the CPU asserts the read or write.
 \ The opcode fetch (M1): 4 T-states, R counts it.
-TEXT: OPCODE ( -- byte ) R.PC @ CONTEND DUP 1+ 65535 AND R.PC ! 1 R.R +! 4 +T DUP 8 RSHIFT CELLS READ-PAGES + @ ?DUP IF + C@ ELSE 3 IO-READ THEN
-: RD ( address -- byte ) CONTEND 3 +T DUP 8 RSHIFT CELLS READ-PAGES + @ ?DUP IF + C@ ELSE 2 IO-READ THEN ;
-: WR ( byte address -- ) CONTEND 3 +T DUP 8 RSHIFT CELLS WRITE-PAGES + @ ?DUP IF + C! ELSE 2 IO-WRITE THEN ;
+TEXT: OPCODE ( -- byte ) R.PC @ 0 MEMORY-WAIT CONTEND DUP 1+ 65535 AND R.PC ! 1 R.R +! 4 +T DUP 8 RSHIFT CELLS READ-PAGES + @ ?DUP IF + C@ ELSE 3 IO-READ THEN
+: RD ( address -- byte ) 1 MEMORY-WAIT CONTEND 3 +T DUP 8 RSHIFT CELLS READ-PAGES + @ ?DUP IF + C@ ELSE 2 IO-READ THEN ;
+: WR ( byte address -- ) 2 MEMORY-WAIT CONTEND 3 +T DUP 8 RSHIFT CELLS WRITE-PAGES + @ ?DUP IF + C! ELSE 2 IO-WRITE THEN ;
 : IDLE ( address n -- ) \ cycles without memory, with this address on the bus
  OVER 8 RSHIFT CONTEND-PAGES + C@ IF 0 ?DO DUP CONTEND-XT @ EXECUTE 1 +T LOOP DROP ELSE +T DROP THEN ;
 : IR ( -- address ) \ what the bus holds after an opcode fetch: I and the R of that fetch
@@ -166,9 +173,11 @@ VARIABLE BUS-BYTE \ what the CPU reads from the data bus when it takes an interr
  R.IM @ IF 56 ELSE BUS-BYTE @ DUP 199 AND 199 <> IF -4590 THROW THEN 56 AND THEN TAKEN ; \ IM 0: only an RST
 \ The NMI: an opcode fetch at PC whose byte is not used, one more T-state, then the pushes
 : TAKE-NMI ( -- ) NEVER NMI-AT ! OPCODE DROP R.PC @ 1-W R.PC ! 0 IFF1 ! 1 IR-IDLE 102 TAKEN ;
-: HALT-STEPS ( until -- ) \ a halted CPU fetches at PC and does nothing, 4 T-states at a time, at least once
- R.PC @ DUP 8 RSHIFT CONTEND-PAGES + C@ IF
-  SWAP >R BEGIN DUP CONTEND-XT @ EXECUTE 4 +T 1 R.R +! CYCLES @ R@ < 0= UNTIL R> 2DROP
+: HALT-STEPS ( until -- ) \ repeated M1 cycles, 4 T-states plus waits each, at least once
+ R.PC @ DUP 8 RSHIFT CONTEND-PAGES + C@ MEMORY-WAIT-XT @ ['] NO-MEMORY-WAIT <> OR IF
+  SWAP >R BEGIN
+   DUP 0 MEMORY-WAIT CONTEND DROP 4 +T 1 R.R +! CYCLES @ R@ < 0=
+  UNTIL R> 2DROP
  ELSE DROP CYCLES @ - 3 + 4 / 1 MAX DUP R.R +! 4 * +T THEN ;
 
 \ ---- Opcode tables

@@ -6,7 +6,9 @@
 <https://github.com/fukuyori/ForthSigma>, local checkout
 `D:\home\source\zig\forthz`, revision
 `275b87a093d45bf54ea132588363ce8d55e8ec83` (version 0.15.2).
-The CPU and bus files are unmodified. The test include path is changed.
+The bus is unmodified. The CPU has a local `MEMORY-WAIT-XT` extension for
+M1/read/write cycles and repeated HALT fetches; it defaults to zero wait.
+The test include path is changed. Details: [docs/wait.md](docs/wait.md).
 Copyright (c) 2026 fukuyori. MIT license: [vendor/sigma/LICENSE](vendor/sigma/LICENSE).
 
 ## PC8001FabGL
@@ -28,6 +30,45 @@ Hardware map, keyboard matrix and ROM identity cross-checks:
 and <https://github.com/mamedev/mame/blob/master/src/mame/nec/pc88_kbd.cpp>.
 MAME's source files identify their BSD-3-Clause license and respective authors.
 Keyboard matrix facts are represented as Forth data, without MAME runtime code.
+
+The RTC implementation is adapted with reference to MAME's `upd1990a.cpp`
+(Curt Coder, hap). The 8257 DMA register/state model is checked against
+MAME's `i8257.cpp` (Curt Coder, Carl). Both files are BSD-3-Clause.
+The retained license notice follows:
+
+Copyright (c) Curt Coder, hap, Carl. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+## CSCP behavior reference
+
+The PC-8001 memory WAIT policy is independently encoded from an observed timing
+table in Takeda Toshiya's Common Source Code Project, as documented in
+[docs/wait.md](docs/wait.md). CSCP's GPLv2 source is not copied or translated
+into this project. The policy is a reference-implementation model; its exact
+agreement with PC-8001 hardware remains unverified.
 
 ## ROM and media images
 
