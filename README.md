@@ -6,12 +6,45 @@ Forth Sigma で初代 PC-8001 を再現するエミュレーターです。現�
 
 ## 現時点での確認
 
-- Sigma 0.15.2 の Windows 実行ファイルで実行。
-- 既存 Z80 コアの割り込み・HALT・待ち時間試験: 61項目成功。
-- N-BASIC v1.10 を ROM として実行し、VRAM に起動表示と `Ok` が現れることを確認。
-- ウィンドウ、入力、各周辺機器の統合は作業中です。
+Sigma 0.15.2 の Windows 実行ファイルで、以下を確認しています。
+
+- N-BASIC v1.10 の起動、文字・属性・セミグラフィック・PCG の描画。
+- キーマトリクスによる入力、`PRINT 2+3` の結果 `5`、登録した BASIC プログラムの実行。
+- 実 ROM を使った CMT/T88 の `CSAVE → NEW → CLOAD → LIST → RUN`。
+- PCG の単音・3音切り替え、本体ブザー、48 kHz の PCM 標本生成。
+- 本体・ディスク装置の独立 Z80 と8255による通信、装置 CPU からの FDC 転送。
+- D88 の読み書き、書き込み禁止、フォーマット、壊れた画像の検出。
+- Windows のウィンドウで180フレームを実行し、181回分の描画処理完了と PCM 接続を確認。
+
+装置側の実 ROM によるディスク起動、実機とのタイミング比較、実音声の聴取、
+ホスト側からの物理キー入力は未検証です。自動入力試験はキーマトリクスを通しています。
+詳しい実装状況と確認待ち事項は [docs/status.md](docs/status.md) を参照してください。
 
 作業キューは tque #1868「PC-8001」です。
+
+## 現在の開発版を起動する
+
+PowerShell でリポジトリのルートへ移動し、Sigma のパスを指定して実行します。
+単独実行ファイルとインストーラーは、配布形態を確認してから用意します。
+
+```powershell
+& 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' src/all.fs -e 'INCLUDE src/host.fs ALSO PC8001 POWER-DEVICES PC-PLAY BYE'
+```
+
+F1〜F5 は PC-8001 のファンクションキー、Esc は PC-8001 の ESC として使います。
+ホストの操作は次のとおりです。
+
+| キー | 操作 |
+|---|---|
+| F6 | PCG の表示を切り替え |
+| F7 | 単音・3音を切り替え |
+| F8 | テープを巻き戻し |
+| F9 | 一時停止・再開 |
+| F10 | 本体と各装置をリセット |
+| F12 | 終了 |
+
+テープ・ディスクを接続する Forth API は [テープ](docs/tape.md) と
+[ディスク](docs/disk.md) の文書にあります。媒体の選択・保存用の利用者向け操作は作業中です。
 
 ## ROM
 
@@ -27,6 +60,9 @@ PowerShell で実行します。Sigma のパスは環境に合わせて変更し
 ```powershell
 & 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' tests/cpu.fs
 & 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' tests/core.fs
+.\scripts\test.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe'
+# 実際のウィンドウ・PCM デバイスも確認する場合（180フレームで自動終了）
+.\scripts\test.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' -Window
 ```
 
 ## ライセンス

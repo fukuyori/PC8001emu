@@ -1,0 +1,17 @@
+\ SPDX-License-Identifier: GPL-3.0-or-later
+\ Library entry point. Does not open a window or audio device.
+INCLUDE src/machine.fs
+INCLUDE src/wait.fs
+INCLUDE src/rtc.fs
+INCLUDE src/video.fs
+INCLUDE src/keyboard.fs
+INCLUDE src/sound.fs
+INCLUDE src/tape.fs
+INCLUDE src/disk.fs
+ALSO Z80 ALSO PC8001 DEFINITIONS
+: RESET-PERIPHERALS ( -- ) WAIT-RESET RTC-CPU-RESET SOUND-RESET TAPE-RESET DISK-RESET ;
+' RESET-PERIPHERALS IS PERIPHERAL-RESET
+' RTC-SYNC IS BEFORE-RESET ' RTC-RESET IS BEFORE-POWER
+: RESET-DEVICES ( -- ) RESET-MACHINE ;
+: POWER-DEVICES ( -- ) POWER ;
+PREVIOUS PREVIOUS DEFINITIONS
