@@ -4,14 +4,19 @@
 : LE32@ ( a -- u ) DUP LE16@ SWAP 2 + LE16@ 16 LSHIFT OR ;
 : LE16! ( u a -- ) 2DUP C! SWAP 8 RSHIFT SWAP 1+ C! ;
 : LE32! ( u a -- ) 2DUP LE16! SWAP 16 RSHIFT SWAP 2 + LE16! ;
+: OPEN-SIZE { f -- low high }
+ f FILE-SIZE { low high error }
+ error IF f CLOSE-FILE DROP error THROW THEN low high ;
 : READ-EXACT { a n dest size -- }
  a n R/O BIN OPEN-FILE THROW { f }
- f FILE-SIZE THROW DROP size <> IF f CLOSE-FILE DROP -4601 THROW THEN
+ f OPEN-SIZE { actual high }
+ high actual size <> OR IF f CLOSE-FILE DROP -4601 THROW THEN
  dest size f READ-FILE { got error }
- f CLOSE-FILE THROW error THROW got size <> IF -4601 THROW THEN ;
+ f CLOSE-FILE { closing }
+ error THROW closing THROW got size <> IF -4601 THROW THEN ;
 : READ-BLOB { a n maximum -- data size }
  a n R/O BIN OPEN-FILE THROW { f }
- f FILE-SIZE THROW { size high }
+ f OPEN-SIZE { size high }
  high size maximum U> OR IF f CLOSE-FILE DROP -4602 THROW THEN
  size 1 MAX ALLOCATE DUP IF NIP f CLOSE-FILE DROP THROW THEN DROP { data }
  data size f READ-FILE { got error }
