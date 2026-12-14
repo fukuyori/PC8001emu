@@ -2,14 +2,16 @@
 
 アプリの実装は Forth です。Windows の単独実行ファイルは Forth Sigma の `APP-ENTRY!` と `SAVESYS` で作ります。同じ配布フォルダーには、Sigma で `pc8001.fs` を実行するためのソースとランタイムも入れます。
 
-未署名のビルドとインストーラー作成は確認済みです。確認した原版 Sigma 0.15.2 には署名付き SAVESYS の読み込みに問題があり、署名ビルドにはランタイム側の対応が必要です。`-Sign` はこの不足を検出すると、実際の署名を始める前に停止します。
+署名付きのビルドとインストーラー作成をSigma 0.15.3で確認済みです。署名ビルドにはSigma 0.15.3以降を使用してください。
+署名付きSAVESYSへの対応は[ForthSigma #6の完了報告](https://github.com/fukuyori/ForthSigma/issues/6#issuecomment-7698213190)で確認しました。
+PC8001emuでも実証明書による署名・タイムスタンプ・署名後の起動を確認しました。`-Sign` は非対応ランタイムを検出すると、実際の署名を始める前に停止します。
 
 ビルド時は定義を読み込むだけで、電源投入・ROM 読み込み・メディア読み込み・画面・音声デバイスの作成は行いません。`roms`、ゲーム、テープ、ディスク画像は配布物に含めません。
 
 ## 必要なもの
 
 - PowerShell 7。
-- Windows x64 版 Sigma。確認に使ったのは0.15.2です。`sigma.exe` の隣の `SDL3.dll` と `SDL3-LICENSE.txt`、配布元の MIT `LICENSE` と `THIRD_PARTY_NOTICES.md` も必要です。
+- Windows x64 版 Sigma。署名ビルドは0.15.3以降。署名ビルド確認には0.15.3を使用しました。`sigma.exe` の隣の `SDL3.dll` と `SDL3-LICENSE.txt`、配布元の MIT `LICENSE` と `THIRD_PARTY_NOTICES.md` も必要です。
 - インストーラーには Inno Setup 6 の `ISCC.exe`。
 - `-Sign` を使う場合は Windows SDK の `signtool.exe` と、証明書を選ぶための環境変数 `CODESIGN_CERT`。この値は証明書の Subject を `/n` で指定するために使います。
 
@@ -56,7 +58,8 @@ Sigma 0.15.2 は、保存アプリに渡した単独の `--version` を先に処
 ## 署名
 
 **確認した Sigma 0.15.2 の制限**：SAVESYS の読み込み処理が物理的なファイル末尾だけを調べるため、Authenticode の証明書トレーラーが後ろに付くと保存アプリを認識できません。実証明書を使わず、PE の証明書テーブルを模擬して、この問題を再現しています。`-Sign` は実際の署名に入る前にこの配置で起動できるか検査し、対応しないランタイムでは停止します。署名して配布するには、署名付き SAVESYS に対応した Sigma が必要です。
-[Sigma修正案](sigma-signing.md)をコピー上で検証しています。元のSigmaリポジトリと配布ランタイムには未適用です。
+[Sigma修正案](sigma-signing.md)は、Sigma側でコミット`10cf580`として適用され、0.15.3で対応済みと報告されています。
+Sigma側では実証明書での署名後の起動と再保存・再署名も検証済みです。PC8001emu側の署名ビルド確認結果は下記に記録します。
 
 `-Sign` を指定すると、リリーススクリプトはアプリの EXE と配布する Sigma の EXE を署名します。インストーラースクリプトは Inno Setup の `SignTool` と `SignedUninstaller=yes` を使い、Setup と Uninstall の署名を行います。Inno Setup が作る一時的な自己コピーの署名も同じ仕組みで扱います。[Inno Setup の SignTool](https://jrsoftware.org/inno-setup/documentation/topic_setup_signtool.htm)、[SignedUninstaller](https://jrsoftware.org/inno-setup/documentation/topic_setup_signeduninstaller.htm)
 
@@ -68,7 +71,50 @@ SDL3 の DLL は元のファイルとライセンスをそのまま配布しま�
 
 ## 検証の範囲
 
-スクリプトの動作確認として、一時フォルダーで unsigned のビルドと Inno Setup コンパイルを実行しています。インストーラーを実行して Windows にインストールする操作と、実証明書での署名は行っていません。署名引数・環境変数・検証記録・指定不足時の停止はダミーの署名ツールで試験します。
+スクリプトの動作確認として、検証用フォルダーで未署名と実証明書による署名付きビルドを実行しました。
+検証用ディレクトリへの実インストール、インストール後の起動とアンインストールも確認済みです。
+署名引数・環境変数・検証記録・指定不足時の停止については、過去のダミーツール試験と今回の実署名の結果を分けて記録します。
+
+### Sigma 0.15.3での実署名確認（2026-12-14）
+
+`scripts/build-installer.ps1 -Sign -Smoke`を実行し、次の結果を確認しました。
+環境変数`CODESIGN_CERT`の値、証明書の詳細、秘密鍵情報は記録しません。
+
+| 確認 | 結果 |
+|---|---|
+| 使用runtime | `D:\home\source\zig\forthz\dist\release\bin\sigma.exe`、0.15.3。ソースHEADは`1ebef4a` |
+| `PC8001emu.exe`と配布用`sigma.exe` | SignTool検証成功、Authenticode `Valid`、タイムスタンプあり |
+| 署名後のスモーク試験 | 別ディレクトリから単独版help/app-version、署名済みSigmaによるソース版helpが成功 |
+| 署名後の実ROM起動 | 単独版で3フレーム、195,241 Tステートで正常終了（ヘッドレス・ディスクなし） |
+| 署名付きInno Setupコンパイル | 成功。Setupの署名は`Valid`、タイムスタンプあり |
+| アンインストーラーの署名 | Inno Setupが生成した`uninst.e32.tmp`の署名とタイムスタンプを署名時に検証し、SHA-256付き記録を保存 |
+| 配布物のROM除外 | スモーク試験でROMディレクトリがないことを確認 |
+| 署名済みSigma 0.15.3で全体試験 | `scripts/test.ps1 -Window`成功。実ROM試験を含む。ウィンドウ181/181描画完了、PCM underrun 0、標本破棄0、ディスクメニュー8/8描画完了 |
+
+検証用インストーラーは`.work/installer-signed-20261214/PC8001emu-0.1.0-windows-x64-setup.exe`です。
+単独版・配布用Sigma・ソースは`build/installer-585fab14064d4a7883c4817ebe3f522b/release`、
+署名記録は同じ作業フォルダーの`sign-receipts`にあります。公開リリースではありません。
+その後、次のライフサイクル試験で実際の`unins000.exe`も検証・実行しました。
+
+### インストールとアンインストールの確認
+
+```powershell
+.\scripts\test-installer.ps1 -InstallerPath '.work\installer-signed-20261214\PC8001emu-0.1.0-windows-x64-setup.exe'
+```
+
+このスクリプトは既存のPC8001emuの登録や既定インストール先がある場合は停止します。
+リポジトリ内の新しい検証用フォルダーへインストールし、ショートカットは作成しません。
+アプリ・Sigma・インストールされた`unins000.exe`の署名とタイムスタンプ、別の作業ディレクトリからの
+単独版/ソース版の起動と版番号、ROM非同梱を確認してからアンインストールします。
+削除対象がこの検証ディレクトリ内であることを検査し、完了後に登録・配布ファイルが消え、
+試験用に追加した利用者ファイルが保持されることを確認します。
+
+結果は`build/install-test-1c4365e4bc234cfe8494aee94beb0be0/result.json`、
+同じディレクトリの`install.log`と`uninstall.log`に保持しています。
+初回の試験は一時ファイルから動く第二段階のアンインストーラーの完了を待たずに判定して失敗しました。
+ログで第二段階の正常終了を確認し、登録・配布ファイルの消失を最大10秒待つよう試験スクリプトを修正した後に成功しました。
+
+### 以前の検証記録
 
 2026-12-14 の確認結果は次のとおりです。
 

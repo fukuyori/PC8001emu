@@ -1,0 +1,126 @@
+\ SPDX-License-Identifier: GPL-3.0-or-later
+\ Included by host.fs after its pacing and keyboard hooks. No guest execution in menus.
+\ States: 0 closed, 1 menu, 2 save path, 3 mount path, 4 dirty prompt, 5 overwrite prompt.
+VARIABLE MENU-STATE VARIABLE MENU-DRIVE VARIABLE MENU-ACTION
+VARIABLE MENU-ERROR VARIABLE MENU-QUIT-MASK VARIABLE MENU-RELEASE
+CREATE MENU-PATH 4096 ALLOT VARIABLE MENU-PATH#
+DEFER MENU-SHOW ( -- )
+DEFER MENU-PRESENT ( -- ) ' SHOW IS MENU-PRESENT
+: MENU-CLOSED ( -- )
+ MENU-ACTION @ 3 = IF 0 HOST-LIMIT ! THEN
+ 0 MENU-STATE ! 0 MENU-ERROR ! KEYS-UP TRUE MENU-RELEASE ! ;
+: MENU-OPEN ( -- )
+ 1 MENU-STATE ! 0 MENU-ACTION ! 0 MENU-ERROR ! KEYS-UP ;
+: MENU-PATH-START ( state -- ) MENU-STATE ! 0 MENU-PATH# ! 0 MENU-ERROR ! ;
+: MENU-QUIT-NEXT ( -- )
+ 2 0 DO
+  DRIVE-DIRTY I CELLS + @ MENU-QUIT-MASK @ 1 I LSHIFT AND 0= AND IF
+   I MENU-DRIVE ! 4 MENU-STATE ! UNLOOP EXIT
+  THEN
+ LOOP MENU-CLOSED TRUE HOST-QUIT ! ;
+: MENU-REQUEST-QUIT ( -- )
+ 0 MENU-QUIT-MASK ! 3 MENU-ACTION ! 0 MENU-ERROR ! KEYS-UP MENU-QUIT-NEXT ;
+: MENU-CONTINUE ( -- )
+ MENU-ACTION @ CASE
+  0 OF 1 MENU-STATE ! ENDOF
+  1 OF MENU-DRIVE @ D88-EJECT MENU-OPEN ENDOF
+  2 OF 3 MENU-PATH-START ENDOF
+  3 OF 1 MENU-DRIVE @ LSHIFT MENU-QUIT-MASK @ OR MENU-QUIT-MASK ! MENU-QUIT-NEXT ENDOF
+ ENDCASE ;
+: MENU-RESOLVE ( -- )
+ DRIVE-DIRTY MENU-DRIVE @ CELLS + @ IF 4 MENU-STATE ! ELSE MENU-CONTINUE THEN ;
+: MENU-SAVE ( -- )
+ MENU-PATH MENU-PATH# @ MENU-DRIVE @ D88-SAVE MENU-CONTINUE ;
+: MENU-MOUNT ( -- )
+ MENU-PATH MENU-PATH# @ MENU-DRIVE @ D88-MOUNT MENU-OPEN ;
+: MENU-TRY ( xt -- ) CATCH MENU-ERROR ! ;
+: MENU-SUBMIT ( -- )
+ MENU-PATH# @ 0= IF EXIT THEN
+ MENU-PATH MENU-PATH# @ -TRAILING-GARBAGE NIP MENU-PATH# @ <> IF -4623 MENU-ERROR ! EXIT THEN
+ MENU-STATE @ 3 = IF ['] MENU-MOUNT MENU-TRY EXIT THEN
+ MENU-PATH MENU-PATH# @ FILE-STATUS NIP 0= IF 5 MENU-STATE !
+ ELSE ['] MENU-SAVE MENU-TRY THEN ;
+: MENU-BACKSPACE ( -- )
+ MENU-PATH# @ IF MENU-PATH MENU-PATH# @ + XCHAR- MENU-PATH - MENU-PATH# ! THEN ;
+: MENU-APPEND { key -- }
+ \ GRAPHICS INKEY supplies UTF-8 bytes (special keys start at 256).
+ key 32 256 WITHIN 0= IF EXIT THEN
+ MENU-PATH# @ 4095 >= IF -4623 MENU-ERROR ! EXIT THEN
+ key MENU-PATH MENU-PATH# @ + C! 1 MENU-PATH# +! 0 MENU-ERROR ! ;
+: MENU-EDIT { key -- }
+ key 27 = IF
+  MENU-ACTION @ 3 = IF MENU-CLOSED ELSE MENU-OPEN THEN EXIT
+ THEN
+ key 13 = key 10 = OR IF MENU-SUBMIT EXIT THEN
+ key 8 = key 127 = OR IF MENU-BACKSPACE EXIT THEN
+ key MENU-APPEND ;
+: MENU-KEY { key -- }
+ MENU-STATE @ DUP 2 = SWAP 3 = OR IF key MENU-EDIT EXIT THEN
+ key 27 = key K-F11 = OR IF MENU-CLOSED EXIT THEN
+ \ Commands are ASCII; preserve Unicode input in the path editor above.
+ key 97 123 WITHIN IF key 32 - TO key THEN
+ MENU-STATE @ CASE
+  1 OF
+   key [CHAR] 0 = IF 0 MENU-DRIVE ! THEN
+   key [CHAR] 1 = IF 1 MENU-DRIVE ! THEN
+   key [CHAR] S = MENU-DRIVE @ DRIVE-READY? AND IF 0 MENU-ACTION ! 2 MENU-PATH-START THEN
+   key [CHAR] M = IF 2 MENU-ACTION ! MENU-RESOLVE THEN
+   key [CHAR] E = IF 1 MENU-ACTION ! ['] MENU-RESOLVE MENU-TRY THEN
+  ENDOF
+  4 OF
+   key [CHAR] S = IF 2 MENU-PATH-START THEN
+   key [CHAR] D = IF ['] MENU-CONTINUE MENU-TRY THEN
+   key [CHAR] C = IF MENU-CLOSED THEN
+  ENDOF
+  5 OF
+   key [CHAR] Y = IF ['] MENU-SAVE MENU-TRY THEN
+   key [CHAR] N = IF 2 MENU-STATE ! THEN
+   key [CHAR] C = IF MENU-ACTION @ 3 = IF MENU-CLOSED ELSE MENU-OPEN THEN THEN
+  ENDOF
+ ENDCASE ;
+: MENU-LINE ( a n y -- ) 24 SWAP TEXT ;
+: MENU-STATUS { drive y -- }
+ drive MENU-DRIVE @ = IF S" > " ELSE S"   " THEN 24 y TEXT
+ drive IF S" Drive 1" ELSE S" Drive 0" THEN 48 y TEXT
+ drive DRIVE-READY? IF
+  DRIVE-DIRTY drive CELLS + @ IF S" inserted - UNSAVED" ELSE S" inserted - saved" THEN
+ ELSE S" empty" THEN 160 y TEXT ;
+: MENU-DRAW ( -- )
+ SCREEN DRAW-TO CLS 2 TEXT-SCALE 235 240 255 COLOR
+ S" PC8001emu - Disks (paused)" 24 MENU-LINE
+ 0 64 MENU-STATUS 1 88 MENU-STATUS
+ DISK-ENABLED @ 0= IF S" Disk unit disconnected: restart with --disk-rom." 112 MENU-LINE THEN
+ MENU-STATE @ CASE
+  1 OF
+   S" 0/1 Select drive" 136 MENU-LINE
+   S" S Save as    M Mount / exchange    E Eject" 160 MENU-LINE
+   S" Esc / F11 Return to emulation" 184 MENU-LINE
+  ENDOF
+  2 OF S" Save as: type a path, then Enter" 136 MENU-LINE ENDOF
+  3 OF S" Mount D88: type a path, then Enter" 136 MENU-LINE ENDOF
+  4 OF
+   S" Unsaved changes in the selected drive." 136 MENU-LINE
+   S" S Save as    D Discard    C / Esc Cancel" 160 MENU-LINE
+  ENDOF
+  5 OF
+   S" File already exists. Replace it?" 136 MENU-LINE
+   S" Y Replace    N Edit path    C / Esc Cancel" 160 MENU-LINE
+  ENDOF
+ ENDCASE
+ MENU-STATE @ 2 = MENU-STATE @ 3 = OR MENU-STATE @ 5 = OR IF
+  \ Show the tail without splitting a UTF-8 character. Full path is retained.
+  MENU-PATH MENU-PATH# @ { a n }
+  a n TEXT-WIDTH { width }
+  BEGIN width 580 > n 0> AND WHILE
+   a n XC@+? DROP { next left }
+   width a n left - TEXT-WIDTH - TO width next TO a left TO n
+  REPEAT
+  a n 24 200 TEXT
+  MENU-STATE @ 5 <> IF S" Backspace Delete last character / Esc Cancel" 232 MENU-LINE THEN
+ THEN
+ MENU-ERROR @ IF
+  255 180 120 COLOR S" Operation failed; disk changes retained. Error:" 280 MENU-LINE
+  MENU-ERROR @ DUP ABS 0 <# #S ROT SIGN #> 24 304 TEXT
+  S" Correct the path and retry, or cancel." 328 MENU-LINE
+ THEN MENU-PRESENT ;
+' MENU-DRAW IS MENU-SHOW

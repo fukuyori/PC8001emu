@@ -108,9 +108,32 @@ DRIVE-HEAD-UNTIL 2 CELLS ERASE
  data size ['] D88-CHECK CATCH ?DUP IF >R 2DROP data FREE DROP R> THROW THEN
  drive D88-EJECT data DRIVE-IMAGES drive CELLS + ! size DRIVE-SIZES drive CELLS + !
  data $1A + C@ 0= DRIVE-WRITABLE drive CELLS + ! ;
+\ Publish only after a complete write and close, so a failed save preserves the target.
+CREATE D88-TEMP-NAME 4224 ALLOT VARIABLE D88-TEMP# VARIABLE D88-SAVE-SERIAL
+DEFER D88-WRITE-FILE ( data size name len -- ) ' WRITE-BLOB IS D88-WRITE-FILE
+DEFER D88-RENAME-FILE ( old len new len -- error ) ' RENAME-FILE IS D88-RENAME-FILE
+: D88-TEMP-PATH { name len -- }
+ len 0= len 4095 > OR IF -4623 THROW THEN
+ 32 0 DO
+  name D88-TEMP-NAME len MOVE
+  S" .pc8001-" D88-TEMP-NAME len + SWAP MOVE
+  1 D88-SAVE-SERIAL +! UTIME DROP D88-SAVE-SERIAL @ +
+  0 <# #S #> { digits count }
+  digits D88-TEMP-NAME len 8 + + count MOVE
+  len 8 + count + D88-TEMP# !
+  S" .tmp" D88-TEMP-NAME D88-TEMP# @ + SWAP MOVE 4 D88-TEMP# +!
+  D88-TEMP-NAME D88-TEMP# @ FILE-STATUS NIP IF UNLOOP EXIT THEN
+ LOOP -4623 THROW ;
+: D88-PUBLISH { name len drive -- }
+ drive IMAGE@ drive IMAGE-SIZE@ D88-TEMP-NAME D88-TEMP# @ D88-WRITE-FILE
+ D88-TEMP-NAME D88-TEMP# @ name len D88-RENAME-FILE THROW ;
 : D88-SAVE { name len drive -- }
  drive DRIVE? drive DRIVE-READY? 0= IF -4625 THROW THEN
- drive IMAGE@ drive IMAGE-SIZE@ name len WRITE-BLOB 0 DRIVE-DIRTY drive CELLS + ! ;
+ name len D88-TEMP-PATH
+ name len drive ['] D88-PUBLISH CATCH ?DUP IF
+  >R DROP 2DROP D88-TEMP-NAME D88-TEMP# @ DELETE-FILE DROP R> THROW
+ THEN
+ 0 DRIVE-DIRTY drive CELLS + ! ;
 : D88-WRITABLE! { flag drive -- }
  drive DRIVE? drive DRIVE-READY? 0= IF -4625 THROW THEN
  flag drive IMAGE@ $1A + C@ 0= AND DRIVE-WRITABLE drive CELLS + ! ;

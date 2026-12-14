@@ -1,5 +1,20 @@
 # Sigma の署名付き SAVESYS 対応案
 
+## 現在の対応状況（2026-12-14）
+
+以下は修正前に作成した提案と当時の検証記録です。
+Sigma側では提案パッチをコミット`10cf580`として適用し、0.15.3で対応済みと報告されています。
+[ForthSigma #6の完了報告](https://github.com/fukuyori/ForthSigma/issues/6#issuecomment-7698213190)には、
+実証明書での署名後のAPP-ENTRY起動、再SAVESYS、再署名後の起動まで記録されています。
+32bit Windowsアプリの実起動は未確認です。
+PC8001emuでもSigma 0.15.3を使った`build-installer.ps1 -Sign -Smoke`が成功しました。
+アプリ・配布Sigma・Setupの署名とタイムスタンプ、署名後の起動、Inno Setupで生成したアンインストーラーの署名記録を確認済みです。
+その後、検証用ディレクトリへの実インストール、起動、実際のunins000.exeの署名検証、アンインストールと利用者ファイル保持も確認しました。
+[実署名の検証記録](build.md#sigma-0153での実署名確認2026-12-14)を参照してください。
+このリポジトリからSigma本体への追加適用は不要です。
+
+## 当時の提案
+
 この文書と [パッチ](patches/sigma-signed-savesys.patch) は **未適用の修正提案**です。対象は `D:\home\source\zig\forthz` の `275b87a093d45bf54ea132588363ce8d55e8ec83`（Sigma 0.15.2）。外部リポジトリを変更せず、本リポジトリの `.work/sigma-signed-draft/tree` へ読み取りコピーして検証しました。外部リポジトリへの適用・コミット・配布更新はこの提案には含みません。
 
 ## 問題と修正範囲

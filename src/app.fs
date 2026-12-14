@@ -152,8 +152,9 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  ." --no-disk              Disconnect the disk unit" CR
  ." --voices 1|3           PCG sound voices (default 3)" CR
  ." --no-audio             Disable audio output" CR
- ." Keys: F6 PCG, F7 voices, F8 tape rewind, F9 pause, F10 reset, F12 quit." CR
- ." D88 writes currently remain in memory; this CLI does not overwrite image files." CR
+ ." Keys: F6 PCG, F7 voices, F8 tape rewind, F9 pause, F10 reset, F11 disks, F12 quit." CR
+ ." D88 writes remain in memory. F11: save as, mount/exchange, eject." CR
+ ." Window exit asks Save/Discard/Cancel for unsaved disks. Headless exit warns and discards." CR
  ." Sigma reserves a sole --version; use --app-version for the application version." CR ;
 : APP-FIND-DISK-ROM ( -- )
  APP-DISK-ROM# @ APP-NO-DISK @ OR IF EXIT THEN
