@@ -1,0 +1,93 @@
+\ SPDX-License-Identifier: GPL-3.0-or-later
+TRUE CONSTANT NO-APP-START
+INCLUDE pc8001.fs
+ALSO Z80 ALSO PC8001 DEFINITIONS DECIMAL
+VARIABLE CHECKS VARIABLE FAILURES
+: CHECK { actual expected a n -- }
+ 1 CHECKS +! actual expected <> IF
+  1 FAILURES +! ." FAIL " a n TYPE ." : got " actual . ." expected " expected . CR
+ THEN ;
+CREATE TEST-ARGS 64 2* CELLS ALLOT VARIABLE TEST-ARG# VARIABLE TEST-ARG-POS
+: ARG+ { a n -- }
+ TEST-ARG# @ 2* CELLS TEST-ARGS + { slot } a slot ! n slot CELL+ ! 1 TEST-ARG# +! ;
+: TEST-NEXT ( -- a n )
+ TEST-ARG-POS @ TEST-ARG# @ >= IF 0 0 EXIT THEN
+ TEST-ARGS TEST-ARG-POS @ 2* CELLS + DUP @ SWAP CELL+ @ 1 TEST-ARG-POS +! ;
+' TEST-NEXT IS APP-NEXT
+: FRESH-APP ( -- )
+ APP-SOURCE-ROOT APP-SOURCE-ROOT# @ APP-ROOT APP-ROOT# APP-STORE
+ APP-DEFAULTS 0 TEST-ARG# ! 0 TEST-ARG-POS ! ;
+: EXPECT-BAD ( -- ) ['] APP-PARSE CATCH BAD-APP-OPTION S" reject invalid CLI option/value" CHECK ;
+: TEST-DEFAULTS ( -- )
+ FRESH-APP APP-PARSE
+ APP-BASIC @ 110 S" default BASIC110" CHECK APP-VOICES @ 3 S" default three voices" CHECK
+ APP-EXPANSION @ EXP-NONE S" default expansion none" CHECK APP-BAUD @ 600 S" default tape600" CHECK
+ APP-FRAMES @ 0 S" default window unlimited" CHECK
+ FRESH-APP S" --headless" ARG+ APP-PARSE APP-FRAMES @ 120 S" headless default bounded120" CHECK
+ HOST-PCM @ 0 S" parser does not open audio" CHECK
+ DRIVE-IMAGES @ 0 S" parser does not open disks" CHECK
+ TAPE-LOADED @ 0 S" parser does not open tape" CHECK ;
+: TEST-OPTIONS ( -- )
+ FRESH-APP
+ S" --basic" ARG+ S" 102" ARG+ S" --voices" ARG+ S" 1" ARG+
+ S" --tape-baud" ARG+ S" 1200" ARG+ S" --expansion" ARG+ S" 8012" ARG+
+ S" --headless" ARG+ S" --frames" ARG+ S" 7" ARG+ S" --no-audio" ARG+
+ S" --rom-dir" ARG+ S" folder with spaces" ARG+ S" --tape" ARG+ S" sample.wav" ARG+
+ S" --disk-rom" ARG+ S" device.rom" ARG+ S" --disk0" ARG+ S" disk0.d88" ARG+
+ S" --disk1" ARG+ S" disk1.d88" ARG+ APP-PARSE
+ APP-BASIC @ 102 S" basic selection" CHECK APP-VOICES @ 1 S" mono selection" CHECK
+ APP-BAUD @ 1200 S" tape baud selection" CHECK APP-EXPANSION @ 2 S" expansion8012" CHECK
+ APP-HEADLESS @ TRUE S" headless flag" CHECK APP-FRAMES @ 7 S" frame count" CHECK
+ APP-NO-AUDIO @ TRUE S" no audio flag" CHECK
+ APP-ROM-DIR APP-ROM-DIR# @ S" folder with spaces" COMPARE 0 S" path with spaces preserved" CHECK
+ APP-TAPE APP-TAPE# @ S" sample.wav" COMPARE 0 S" tape path" CHECK
+ APP-DISK-ROM APP-DISK-ROM# @ S" device.rom" COMPARE 0 S" device ROM path" CHECK
+ APP-DISK0 APP-DISK0# @ S" disk0.d88" COMPARE 0 S" drive0 path" CHECK
+ APP-DISK1 APP-DISK1# @ S" disk1.d88" COMPARE 0 S" drive1 path" CHECK
+ FRESH-APP S" --expansion" ARG+ S" 8011" ARG+ S" --no-disk" ARG+ APP-PARSE
+ APP-EXPANSION @ 1 S" expansion8011" CHECK APP-NO-DISK @ TRUE S" no disk flag" CHECK
+ FRESH-APP S" --help" ARG+ S" --app-version" ARG+ APP-PARSE
+ APP-HELP @ TRUE S" help flag" CHECK APP-VERSION-ONLY @ TRUE S" app-version flag" CHECK
+ FRESH-APP S" --frames" ARG+ S" 10000000" ARG+ APP-PARSE
+ APP-FRAMES @ 10000000 S" maximum frame count" CHECK ;
+: TEST-INVALID ( -- )
+ FRESH-APP S" " ARG+ S" --help" ARG+ EXPECT-BAD
+ APP-HELP @ FALSE S" empty argument rejects rather than consuming following help" CHECK
+ FRESH-APP S" --unknown" ARG+ EXPECT-BAD
+ FRESH-APP S" --frames" ARG+ EXPECT-BAD
+ FRESH-APP S" --tape" ARG+ S" --headless" ARG+ EXPECT-BAD
+ FRESH-APP S" --frames" ARG+ S" 0" ARG+ EXPECT-BAD
+ FRESH-APP S" --frames" ARG+ S" -1" ARG+ EXPECT-BAD
+ FRESH-APP S" --frames" ARG+ S" 1x" ARG+ EXPECT-BAD
+ FRESH-APP S" --frames" ARG+ S" 10000001" ARG+ EXPECT-BAD
+ FRESH-APP S" --basic" ARG+ S" 103" ARG+ EXPECT-BAD
+ FRESH-APP S" --voices" ARG+ S" 2" ARG+ EXPECT-BAD
+ FRESH-APP S" --tape-baud" ARG+ S" 300" ARG+ EXPECT-BAD
+ FRESH-APP S" --expansion" ARG+ S" 8801" ARG+ EXPECT-BAD
+ FRESH-APP S" --no-disk" ARG+ S" --disk0" ARG+ S" image.d88" ARG+ EXPECT-BAD
+ FRESH-APP S" --no-disk" ARG+ S" --disk-rom" ARG+ S" device.rom" ARG+ EXPECT-BAD ;
+CREATE TEST-PATH 8192 ALLOT VARIABLE TEST-PATH#
+: TEST-PATH+ { a n -- } a TEST-PATH TEST-PATH# @ + n MOVE n TEST-PATH# +! ;
+: TEST-PATHS ( -- )
+ FRESH-APP
+ S" a/b/pc8001.exe" APP-DIRNAME S" a/b/" COMPARE 0 S" executable directory split" CHECK
+ S" pc8001.exe" APP-DIRNAME NIP 0 S" bare executable has no directory" CHECK
+ 0 TEST-PATH# ! S" missing-path;" TEST-PATH+ [CHAR] " TEST-PATH TEST-PATH# @ + C! 1 TEST-PATH# +!
+ APP-SOURCE-ROOT APP-SOURCE-ROOT# @ TEST-PATH+
+ [CHAR] " TEST-PATH TEST-PATH# @ + C! 1 TEST-PATH# +!
+ S" VERSION" TEST-PATH TEST-PATH# @ [CHAR] ; APP-FIND-EXECUTABLE TRUE S" resolve bare name from quoted PATH entry" CHECK
+ APP-ROOT APP-SOURCE-ROOT# @ APP-SOURCE-ROOT APP-SOURCE-ROOT# @ COMPARE 0 S" PATH lookup returns resource directory" CHECK
+ 0 TEST-PATH# ! TEST-PATH 5000 [CHAR] x FILL 5000 TEST-PATH# !
+ S" ;" TEST-PATH+ APP-SOURCE-ROOT APP-SOURCE-ROOT# @ TEST-PATH+
+ S" VERSION" TEST-PATH TEST-PATH# @ [CHAR] ; APP-FIND-EXECUTABLE TRUE S" skip overlong PATH entry and find next entry" CHECK
+ FRESH-APP TEST-PATH 5000 [CHAR] z FILL TEST-PATH 5000 ARG+ EXPECT-BAD
+ APP-BAD-ARG# @ 255 S" overlong argument diagnostic is bounded" CHECK
+ APP-BAD-ARG C@ [CHAR] z S" overlong argument diagnostic identifies current argument" CHECK
+ TEST-PATH 5000 APP-EXECUTABLE-ROOT
+ APP-ROOT# @ 0 S" overlong executable name leaves root unresolved without THROW" CHECK
+ FRESH-APP S" --rom-dir" ARG+ S" explicit" ARG+ APP-PARSE
+ APP-ROM-DIR-EXPLICIT @ TRUE S" explicit ROM folder overrides executable lookup" CHECK ;
+TEST-DEFAULTS TEST-OPTIONS TEST-INVALID TEST-PATHS
+DEPTH 0 S" application parser stack balanced" CHECK
+: FINISH-APP ( -- ) CHECKS @ . ." app checks, " FAILURES @ . ." failures" CR FAILURES @ IF -4599 THROW THEN ;
+FINISH-APP BYE

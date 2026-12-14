@@ -27,11 +27,16 @@ Sigma 0.15.2 の Windows 実行ファイルで、以下を確認しています�
 ## 現在の開発版を起動する
 
 PowerShell でリポジトリのルートへ移動し、Sigma のパスを指定して実行します。
-単独実行ファイルとインストーラーは、配布形態を確認してから用意します。
 
 ```powershell
-& 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' src/all.fs -e 'INCLUDE src/host.fs ALSO PC8001 POWER-DEVICES PC-PLAY BYE'
+.\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe'
+# WAVを接続して起動する場合
+.\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' --tape 'roms/tape/example.wav'
 ```
+
+オプションは [CLIの説明](docs/cli.md)、SAVESYSによる単独版とInno Setupの作成は
+[ビルド手順](docs/build.md) を参照してください。未署名の機能確認は成功しています。
+Sigma 0.15.2では署名付きSAVESYSの読込に問題があるため、`-Sign` は署名前に停止します。
 
 F1〜F5 は PC-8001 のファンクションキー、Esc は PC-8001 の ESC として使います。
 ホストの操作は次のとおりです。
