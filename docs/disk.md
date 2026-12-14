@@ -54,9 +54,11 @@ S" roms/disks/work-result.d88" 0 D88-SAVE
 
 ## FDC の対応範囲
 
-Read Data、Read Deleted Data、Write Data、Write Deleted Data、Read ID、Specify、Sense Drive Status、Recalibrate、Sense Interrupt Status、Seek、Format Track を処理します。MT による両面転送、SK による削除セクターの読み飛ばし、削除マークの不一致、D88 の代表的な CRC / アドレスマーク異常を結果ステータスに反映します。端子 TC は装置側 `$F8` の読み出しで転送終了にします。
+Read Data、Read Deleted Data、Read Track、Write Data、Write Deleted Data、Read ID、Specify、Sense Drive Status、Recalibrate、Sense Interrupt Status、Seek、Format Track、Scan Equal / Low or Equal / High or Equal を処理します。MT による両面転送、SK による削除セクターの読み飛ばし、削除マークの不一致、D88 の代表的な CRC / アドレスマーク異常を結果ステータスに反映します。端子 TC は装置側 `$F8` の読み出しで転送終了にします。
 
-Format Track は、既存トラックとセクター数・各データ長が一致するときだけ書き換えます。トラック領域の作り直しは未実装です。Read Track、Scan などの未実装コマンドは Invalid Command (`$80`) を返します。
+Read Track は D88 に並ぶ物理的な順序で、先頭から指定セクター数までデータフィールドを返します。Scan は各バイトを比較し、STP（1 または 2）と MT に従って探索を進め、ST2 の SH / SN を設定します。比較はディスク側の値を基準とする NEC / Intel 資料の定義に従います。実チップの Scan の不具合まで一致することは確認していません。
+
+Format Track はセクター数とデータ長が変わる場合や、未作成のトラックも扱います。D88 を別の領域に再構築し、他のトラックのバイト列とディスクのメタデータを保ち、オフセット・サイズを書き換えて構造を再検査してから交換します。失敗した場合、以前の作業用コピーを保持します。データ長は Format コマンドの N、各 ID はホストから渡された CHRN を使用します。
 
 現時点では FDC の各バイトの転送待ち・シーク所要時間・回転待ちは再現していません。RQM は直ちに立ち、転送要求を IRQ に伝えます。実装置 ROM による起動は **未検証**です。CPU/PPI 接続の試験と FDC 単体試験が通っても、Disk BASIC が起動できることを意味しません。
 
@@ -68,9 +70,10 @@ Format Track は、既存トラックとセクター数・各データ長が一�
 
 自己作成の Z80 プログラムと D88 を使います。実機 ROM や他者のゲームを試験データに含めません。CPU の OUT と HALT、PPI 配線と BSR、ROM/RAM の保護、画像の境界検査、読み書きと明示保存、元ファイルの維持、書込保護、未挿入、Seek/Recalibrate/Sense/Read ID、既存領域のフォーマット、削除マークと CRC、データスタックの釣り合いを検査します。
 
-2026-12-14、Sigma 0.15.2 の Windows リリース実行ファイルで **979項目、失敗0**を確認しました。結合試験では、本体 CPU と装置 CPU がそれぞれ命令を実行して PPI 経由で往復通信すること、装置 CPU の OTIR / INIR 命令が FDC にコマンドを送り、2セクターと結果ステータスを RAM に取り込むことを確認しました。自作プログラムによる試験であり、PC-80S31 の実 ROM での起動結果ではありません。
+2026-12-14、Sigma 0.15.2 の Windows リリース実行ファイルで **1,275項目、失敗0**を確認しました。結合試験では、本体 CPU と装置 CPU がそれぞれ命令を実行して PPI 経由で往復通信すること、装置 CPU の OTIR / INIR 命令が FDC にコマンドを送り、2セクターと結果ステータスを RAM に取り込むことを確認しました。Read Track の物理順序、Scan の一致・大小・複数セクター探索、可変サイズのトラック再構築と失敗時のデータ維持も検査しています。自作プログラムによる試験であり、PC-80S31 の実 ROM での起動結果ではありません。
 
 ## 参照元とライセンス
 
 - [PC8001FabGL](https://github.com/basara767676/PC8001FabGL/tree/8e3c59d81474a459cf4573953ab09503b1a5eae2/src) の `pc80s31.cpp`、`i8255.cpp`、`pd765c.cpp`、`d88.cpp`。Copyright (C) 2022 Basara767676、GPL-3.0-or-later。装置の配線、ポート、D88 のレイアウトを調べ、Forth に実装しました。このファイル群の利用条件に合わせ、本実装を GPL-3.0-or-later とします。
 - [Forth Sigma](https://github.com/fukuyori/ForthSigma) の Z80 とメモリバス。ローカル参照元は `D:\home\source\zig\forthz`、コミット `275b87a093d45bf54ea132588363ce8d55e8ec83`。MIT ライセンスを `vendor/sigma/LICENSE` に保持します。
+- [NEC uPD765A / uPD765B データシート](https://hxc2001.com/download/datasheet/floppy/thirdparty/FDC/NEC/UPD765_Datasheet_OCRed.pdf) と [Intel 8272 の資料](https://www.cpctech.cpcwiki.de/docs/i8272/8272sp.htm)。コマンドとステータスの意味を確認しました。

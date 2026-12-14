@@ -148,7 +148,7 @@ CREATE WRITE-CMD $45 C, 0 C, 0 C, 0 C, 1 C, 0 C, 1 C, $1B C, 128 C,
  DISK-RESET TRUE DISK-ENABLED !
  $C0 $FF ['] DISK-HOST! CATCH DUP IF >R 2DROP R> THEN
  -4621 S" unsupported 8255 mode rejected" CHECK
- $42 FDC-DATA! FDC-DATA@ $80 S" read track unsupported response" CHECK ;
+ $1E FDC-DATA! FDC-DATA@ $80 S" unknown opcode response" CHECK ;
 CREATE TEST-ROM 2048 ALLOT
 : TEST-START ( -- )
  TEST-ROM 2048 ERASE $76 TEST-ROM C!
@@ -188,9 +188,76 @@ CREATE SUB-READ-PROGRAM
  $4100 SUB-READ 0 S" CPU reads ST0" CHECK
  $4105 SUB-READ 2 S" CPU reads final R" CHECK
  FDC-STATUS $80 S" CPU consumes FDC result" CHECK ;
+CREATE SCAN-CMD $51 C, 0 C, 0 C, 0 C, 1 C, 0 C, 1 C, $1B C, 1 C,
+: SCAN-ONE { operation value -- st2 }
+ operation SCAN-CMD C! SCAN-CMD 9 SEND-COMMAND
+ 128 0 DO value FDC-DATA! LOOP
+ FDC-STATUS $D0 S" scan enters result" CHECK
+ FDC-DATA@ DROP FDC-DATA@ DROP FDC-DATA@ 4 0 DO FDC-DATA@ DROP LOOP ;
+: TEST-SCAN ( -- )
+ DISK-RESET BUILD-IMAGE MOUNT-IMAGE
+ $51 $11 SCAN-ONE 8 S" scan EQ hit" CHECK
+ $51 $22 SCAN-ONE 4 S" scan EQ miss" CHECK
+ $59 $22 SCAN-ONE 0 S" scan low accepted" CHECK
+ $59 $11 SCAN-ONE 8 S" scan low equal hit" CHECK
+ $59 $10 SCAN-ONE 4 S" scan low fails when disk greater" CHECK
+ $5D $10 SCAN-ONE 0 S" scan high accepted" CHECK
+ $5D $11 SCAN-ONE 8 S" scan high equal hit" CHECK
+ $5D $22 SCAN-ONE 4 S" scan high fails when disk lower" CHECK
+ $51 255 SCAN-ONE 4 S" scan FF is ordinary maximum value" CHECK
+ 2 SCAN-CMD 6 + C! $51 SCAN-CMD C! SCAN-CMD 9 SEND-COMMAND
+ 128 0 DO $22 FDC-DATA! LOOP FDC-PHASE @ 5 S" scan continues after first miss" CHECK
+ 128 0 DO $22 FDC-DATA! LOOP
+ FDC-DATA@ DROP FDC-DATA@ DROP FDC-DATA@ 8 S" scan finds second sector" CHECK
+ FDC-DATA@ DROP FDC-DATA@ DROP FDC-DATA@ 2 S" scan final R" CHECK FDC-DATA@ DROP
+ 1 SCAN-CMD 6 + C! ;
+: TEST-TRACK-READ ( -- )
+ DISK-RESET BUILD-IMAGE MOUNT-IMAGE
+ 0 0 0 0 0 1 0 SECTOR-FIND 2 + 9 SWAP C! \ deliberately nonsequential IDs
+ $42 READ-CMD C! READ-CMD 9 SEND-COMMAND
+ 128 0 DO FDC-DATA@ $11 S" read track first physical sector" CHECK LOOP
+ 128 0 DO FDC-DATA@ $22 S" read track second physical sector" CHECK LOOP
+ FDC-DATA@ DROP FDC-DATA@ DROP FDC-DATA@ DROP FDC-DATA@ DROP FDC-DATA@ DROP
+ FDC-DATA@ 2 S" read track final physical R" CHECK FDC-DATA@ DROP
+ $46 READ-CMD C! ;
+: FORMAT-THREE ( -- )
+ $4D FDC-DATA! 0 FDC-DATA! 1 FDC-DATA! 3 FDC-DATA! $1B FDC-DATA! $E5 FDC-DATA!
+ 3 0 DO 0 FDC-DATA! 0 FDC-DATA! I 1+ FDC-DATA! 1 FDC-DATA! LOOP ;
+: TEST-REBUILD ( -- )
+ DISK-RESET BUILD-IMAGE MOUNT-IMAGE
+ FORMAT-THREE FDC-DATA@ 0 S" rebuilt format status" CHECK 6 0 DO FDC-DATA@ DROP LOOP
+ 0 IMAGE-SIZE@ 1792 S" rebuilt disk size" CHECK
+ 0 IMAGE@ 0 IMAGE-SIZE@ D88-CHECK
+ 0 IMAGE@ $24 + LE32@ 1504 S" next track offset moved" CHECK
+ 0 0 1 0 1 2 0 SECTOR-FIND 16 + C@ $44 S" other track data preserved" CHECK
+ 0 0 0 0 0 3 1 SECTOR-FIND DUP 0<> TRUE S" third sector created" CHECK
+ 14 + LE16@ 256 S" new sector length" CHECK
+ 15 FDC-DATA! 0 FDC-DATA! 1 FDC-DATA! 8 FDC-DATA! FDC-DATA@ DROP FDC-DATA@ DROP
+ FORMAT-THREE FDC-DATA@ 0 S" format new track status" CHECK 6 0 DO FDC-DATA@ DROP LOOP
+ 0 IMAGE-SIZE@ 2608 S" new track grows disk" CHECK
+ 0 1 0 0 0 2 1 SECTOR-FIND 16 + C@ $E5 S" new track address and fill" CHECK
+ 0 0 1 0 1 1 0 SECTOR-FIND 16 + C@ $33 S" untouched side after append" CHECK
+ 0 IMAGE@ 0 IMAGE-SIZE@ D88-CHECK ;
+: TEST-SCAN-MIXED ( -- )
+ DISK-RESET BUILD-IMAGE MOUNT-IMAGE
+ 0 0 0 0 0 1 0 SECTOR-FIND 16 + { data }
+ 0 data C! $20 data 127 + C!
+ $59 $11 SCAN-ONE 4 S" scan LE compares every byte, not just first difference" CHECK
+ $20 data C! 0 data 127 + C!
+ $5D $11 SCAN-ONE 4 S" scan GE compares every byte, not just first difference" CHECK ;
+: TEST-FORMAT-ATOMIC ( -- )
+ DISK-RESET BUILD-IMAGE MOUNT-IMAGE
+ 0 IMAGE@ { before } 0 IMAGE-SIZE@ { before-size }
+ $4D FDC-DATA! 0 FDC-DATA! 1 FDC-DATA! 1 FDC-DATA! $1B FDC-DATA! $E5 FDC-DATA!
+ 0 FDC-DATA! 0 FDC-DATA! 1 FDC-DATA! 9 FDC-DATA!
+ FDC-DATA@ $40 S" invalid format fails" CHECK 6 0 DO FDC-DATA@ DROP LOOP
+ 0 IMAGE@ before S" failed format preserves image allocation" CHECK
+ 0 IMAGE-SIZE@ before-size S" failed format preserves image length" CHECK
+ 0 0 0 0 0 1 0 SECTOR-FIND 16 + C@ $11 S" failed format preserves old data" CHECK
+ 0 IMAGE@ 0 IMAGE-SIZE@ D88-CHECK ;
 TEST-PPI TEST-CPU TEST-MEMORY TEST-VALIDATION TEST-READ TEST-WRITE TEST-COMMANDS TEST-FORMAT
 TEST-DELETED TEST-CRC TEST-READ-ID-CYCLE TEST-UNSUPPORTED TEST-START TEST-TWO-CPUS
-TEST-CPU-FDC
+TEST-CPU-FDC TEST-SCAN TEST-TRACK-READ TEST-REBUILD TEST-SCAN-MIXED TEST-FORMAT-ATOMIC
 0 D88-EJECT 1 D88-EJECT
 DEPTH 0 S" balanced data stack" CHECK
 ." Disk checks: " CHECKS @ . ." failures: " FAILURES @ . CR
