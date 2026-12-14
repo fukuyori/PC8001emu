@@ -50,6 +50,15 @@ CREATE TEST-ARGS 64 2* CELLS ALLOT VARIABLE TEST-ARG# VARIABLE TEST-ARG-POS
  APP-HELP @ TRUE S" help flag" CHECK APP-VERSION-ONLY @ TRUE S" app-version flag" CHECK
  FRESH-APP S" --frames" ARG+ S" 10000000" ARG+ APP-PARSE
  APP-FRAMES @ 10000000 S" maximum frame count" CHECK ;
+: TEST-RECORD-OPTION ( -- )
+ FRESH-APP S" --record" ARG+ S" output with spaces.t88" ARG+ APP-PARSE
+ APP-RECORD APP-RECORD# @ S" output with spaces.t88" COMPARE 0 S" recording path parsed" CHECK
+ TAPE-REC-FILE @ 0 S" parser does not start recording" CHECK
+ FRESH-APP APP-RECORD# @ 0 S" recording path resets between invocations" CHECK
+ FRESH-APP S" --record" ARG+ EXPECT-BAD
+ FRESH-APP S" --record" ARG+ S" " ARG+ EXPECT-BAD
+ FRESH-APP S" --tape" ARG+ S" input.cmt" ARG+ S" --record" ARG+ S" output.t88" ARG+ EXPECT-BAD
+ FRESH-APP S" --record" ARG+ S" output.t88" ARG+ S" --tape" ARG+ S" input.cmt" ARG+ EXPECT-BAD ;
 : TEST-INVALID ( -- )
  FRESH-APP S" " ARG+ S" --help" ARG+ EXPECT-BAD
  APP-HELP @ FALSE S" empty argument rejects rather than consuming following help" CHECK
@@ -87,7 +96,7 @@ CREATE TEST-PATH 8192 ALLOT VARIABLE TEST-PATH#
  APP-ROOT# @ 0 S" overlong executable name leaves root unresolved without THROW" CHECK
  FRESH-APP S" --rom-dir" ARG+ S" explicit" ARG+ APP-PARSE
  APP-ROM-DIR-EXPLICIT @ TRUE S" explicit ROM folder overrides executable lookup" CHECK ;
-TEST-DEFAULTS TEST-OPTIONS TEST-INVALID TEST-PATHS
+TEST-DEFAULTS TEST-OPTIONS TEST-INVALID TEST-PATHS TEST-RECORD-OPTION
 DEPTH 0 S" application parser stack balanced" CHECK
 : FINISH-APP ( -- ) CHECKS @ . ." app checks, " FAILURES @ . ." failures" CR FAILURES @ IF -4599 THROW THEN ;
 FINISH-APP BYE

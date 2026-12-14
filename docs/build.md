@@ -84,6 +84,7 @@ SDL3 の DLL は元のファイルとライセンスをそのまま配布しま�
 確認用の生成物は `.work/release real app 20261214` と `.work/installer real app 20261214` に置きました。いずれも機能確認用の未署名ファイルで、公開リリースではありません。
 CLIレビュー修正後にも `build-installer.ps1 -Smoke` を実行し、`.work/installer-cli-reviewed` に未署名インストーラーを作成しました。
 この処理内で作成した単独版でも、明示したROMフォルダー・WAV・PC-8012を使って3フレーム正常終了しました。
+`--record`追加後は `.work/installer-record-reviewed` へ再作成し、単独版のT88録音終了・再読込も確認しました。
 
 コアだけの SAVESYS 検証は次のように実行できます。このテストは ROM を読みません。
 

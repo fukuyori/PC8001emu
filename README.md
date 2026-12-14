@@ -32,6 +32,8 @@ PowerShell でリポジトリのルートへ移動し、Sigma のパスを指定
 .\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe'
 # WAVを接続して起動する場合
 .\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' --tape 'roms/tape/example.wav'
+# CMT/T88に録音する場合（BASICでCSAVEを実行し、F12で終了）
+.\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' --record 'roms/tape/new.t88'
 ```
 
 オプションは [CLIの説明](docs/cli.md)、SAVESYSによる単独版とInno Setupの作成は
