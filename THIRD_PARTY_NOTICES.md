@@ -8,7 +8,9 @@
 `275b87a093d45bf54ea132588363ce8d55e8ec83` (version 0.15.2).
 The bus is unmodified. The CPU has a local `MEMORY-WAIT-XT` extension for
 M1/read/write cycles and repeated HALT fetches; it defaults to zero wait.
-The test include path is changed. Details: [docs/wait.md](docs/wait.md).
+It also supports the IM0 NOP interrupt acknowledge used by PC-80S31.
+The test include path is changed and regression cases are extended.
+Details: [docs/wait.md](docs/wait.md), [docs/disk-rom.md](docs/disk-rom.md).
 Copyright (c) 2026 fukuyori. MIT license: [vendor/sigma/LICENSE](vendor/sigma/LICENSE).
 
 ## PC8001FabGL
@@ -18,7 +20,8 @@ from the PC8001FabGL device implementations by Basara767676 (Copyright 2022),
 revision `8e3c59d81474a459cf4573953ab09503b1a5eae2`:
 <https://github.com/basara767676/PC8001FabGL>.
 In particular: `pd3301.cpp`, `pd8257.cpp`, `pcg8100.cpp`, `dr320.cpp`,
-`pc80s31.cpp`, `i8255.cpp`, `pd765c.cpp`, and `d88.cpp`.
+`pc80s31.cpp`, `i8255.cpp`, `pd765c.cpp`, `d88.cpp`, and the expansion-RAM mapping
+in `pc80vm.cpp`.
 GPL version 3 or later. This project's original/derived Forth code is distributed
 under GPL-3.0-or-later; the license text is in [LICENSE](LICENSE).
 No FabGL or Arduino runtime is required by this Forth implementation.
@@ -30,6 +33,8 @@ Hardware map, keyboard matrix and ROM identity cross-checks:
 and <https://github.com/mamedev/mame/blob/master/src/mame/nec/pc88_kbd.cpp>.
 MAME's source files identify their BSD-3-Clause license and respective authors.
 Keyboard matrix facts are represented as Forth data, without MAME runtime code.
+WAV cassette tone/baud behavior was cross-checked against `pc8001.cpp`;
+the streaming PCM/FSK demodulator is independently implemented in Forth.
 
 The RTC implementation is adapted with reference to MAME's `upd1990a.cpp`
 (Curt Coder, hap). The 8257 DMA register/state model is checked against

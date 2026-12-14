@@ -40,8 +40,19 @@ VARIABLE CHECKS VARIABLE FAILURES
  R.WZ @ $1234 S" IM2 WZ" CHECK
  \ IM 0 runs the byte on the bus; RST 28 is EF
  FRESH 0 R.IM ! $EF BUS-BYTE ! 0 32 INT-SET 1 RUN R.PC @ $28 S" IM0 PC" CHECK CYCLES @ 13 S" IM0 cycles" CHECK
- \ Other bytes are not run: the run stops with -4590
- FRESH 0 R.IM ! 0 BUS-BYTE ! 0 32 INT-SET 1 ['] RUN CATCH NIP -4590 S" IM0 not RST" CHECK ;
+ \ Other bytes apart from NOP are not run: the run stops with -4590.
+ FRESH 0 R.IM ! $3E BUS-BYTE ! 0 32 INT-SET 1 ['] RUN CATCH NIP -4590 S" IM0 unsupported instruction" CHECK ;
+: TEST-IM0-NOP ( -- )
+ FRESH 0 R.IM ! 0 BUS-BYTE ! $1234 R.WZ ! $5A $8FFE POKE $A5 $8FFF POKE 0 32 INT-SET 1 RUN
+ CYCLES @ 6 S" IM0 NOP six cycles" CHECK R.PC @ $8000 S" IM0 NOP does not advance PC" CHECK
+ R.SP @ $9000 S" IM0 NOP leaves SP" CHECK $8FFE PEEK16 $A55A S" IM0 NOP does not write stack" CHECK
+ R.WZ @ $1234 S" IM0 NOP leaves WZ" CHECK R-REG 1 S" IM0 NOP counts acknowledge M1" CHECK
+ IFF1 @ 0 S" IM0 NOP clears IFF1" CHECK IFF2 @ 0 S" IM0 NOP clears IFF2" CHECK
+ FRESH 0 R.IM ! 0 BUS-BYTE ! $76 $8000 POKE 100 200 INT-SET 101 RUN
+ CYCLES @ 106 S" IM0 NOP releases HALT with six cycles" CHECK
+ HALTED @ 0 S" IM0 NOP releases HALT" CHECK R.PC @ $8001 S" IM0 NOP resumes after HALT" CHECK
+ FRESH 0 IFF1 ! 0 R.IM ! 0 BUS-BYTE ! $FB $8000 POKE 0 100 INT-SET 10 RUN
+ CYCLES @ 14 S" IM0 NOP honors EI delay" CHECK R.PC @ $8002 S" instruction after EI runs before NOP acknowledge" CHECK ;
 : TEST-HALT ( -- )
  \ HALT to 4, then 24 empty fetches to 100, where the line comes: 113. NOPs from 38 to 201.
  \ R: HALT 1, 24, the interrupt 1, 22 NOPs = 48. The return address is the byte after HALT.
@@ -82,6 +93,6 @@ VARIABLE CHECKS VARIABLE FAILURES
  FRESH $DD $8000 POKE $01 $8001 POKE $34 $8002 POKE $12 $8003 POKE 1 RUN
  CYCLES @ 14 S" DD LD BC" CHECK R.BC @ $1234 S" DD LD BC value" CHECK R-REG 2 S" DD R" CHECK ;
 
-: TEST-ALL ( -- ) TEST-IM1 TEST-EI TEST-MISSED TEST-IM2 TEST-HALT TEST-NMI TEST-LD-A-I TEST-CONTEND TEST-RUN
+: TEST-ALL ( -- ) TEST-IM1 TEST-EI TEST-MISSED TEST-IM2 TEST-IM0-NOP TEST-HALT TEST-NMI TEST-LD-A-I TEST-CONTEND TEST-RUN
  DEPTH 0 S" data stack" CHECK CHECKS @ . ." checks, " FAILURES @ . ." failures" CR ;
 TEST-ALL FAILURES @ [IF] -4599 THROW [THEN] BYE

@@ -11,6 +11,8 @@ Sigma 0.15.2 の Windows 実行ファイルで、以下を確認しています�
 - N-BASIC v1.10 の起動、文字・属性・セミグラフィック・PCG の描画。
 - キーマトリクスによる入力、`PRINT 2+3` の結果 `5`、登録した BASIC プログラムの実行。
 - 実 ROM を使った CMT/T88 の `CSAVE → NEW → CLOAD → LIST → RUN`。
+- WAV音声の復調と、実ROMによる `CLOAD`・BASICプログラム実行。
+- PC-8011/PC-8012の拡張RAM、バンク切替、実ROM起動とDMA。
 - PCG の単音・3音切り替え、本体ブザー、48 kHz の PCM 標本生成。
 - 本体・ディスク装置の独立 Z80 と8255による通信、装置 CPU からの FDC 転送。
 - D88 の読み書き、書き込み禁止、フォーマット、壊れた画像の検出。
@@ -46,6 +48,17 @@ F1〜F5 は PC-8001 のファンクションキー、Esc は PC-8001 の ESC と
 テープ・ディスクを接続する Forth API は [テープ](docs/tape.md) と
 [ディスク](docs/disk.md) の文書にあります。媒体の選択・保存用の利用者向け操作は作業中です。
 
+WAVはPCM 8/16ビット、モノラル／ステレオの入力に対応します。
+600 bpsが初期値です。1200 bpsは読み込む前に指定します。
+
+```forth
+600 TAPE-CMT-BAUD !
+S" roms/tape/example.wav" TAPE-LOAD
+```
+
+読み込み後、BASICで `CLOAD` を実行します。WAV出力は未対応です。
+詳しくは [WAV読込](docs/wav.md)、[拡張RAM](docs/expansion.md) を参照してください。
+
 ## ROM
 
 リポジトリのルートから実行します。
@@ -56,6 +69,7 @@ F1〜F5 は PC-8001 のファンクションキー、Esc は PC-8001 の ESC と
 ## コアの検証
 
 PowerShell で実行します。Sigma のパスは環境に合わせて変更してください。
+WAVの試験データ生成にはPythonを使います。エミュレーターの実行には不要です。
 
 ```powershell
 & 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' tests/cpu.fs

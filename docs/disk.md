@@ -10,7 +10,7 @@
 INCLUDE src/machine.fs
 INCLUDE src/disk.fs
 ALSO PC8001
-S" roms/system/PC-80S31.ROM" DISK-START
+S" roms/system/disk.rom" DISK-START
 S" roms/disks/work.d88" 0 D88-MOUNT
 ```
 
@@ -66,7 +66,7 @@ Specify の SRT に従って1～16 ms単位でヘッドを1トラックずつ動
 
 **角度のモデルに関する仮定**：D88 は実際のセクター角度や磁束データを持たないため、トラック内のヘッダーを等角度に並べ、回転待ちを計算しています。実機の配置を測定した値ではありません。また、765 内部の全マイクロコード所要時間、ヘッドの物理的な整定・加減速は再現していません。
 
-実装置 ROM による起動は **未検証**です。CPU/PPI 接続の試験と FDC 単体試験が通っても、Disk BASIC が起動できることを意味しません。
+2種類の実装置 ROM で初期化と本体の N-BASIC `Ok` への復帰を確認しました。[実 ROM の検証記録](disk-rom.md)を参照してください。実 ROM による D88 の読み書きと Disk BASIC の起動は **未検証**です。CPU/PPI 接続の試験と FDC 単体試験が通っても、Disk BASIC が起動できることを意味しません。
 
 ## 検証
 

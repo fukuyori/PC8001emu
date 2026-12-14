@@ -168,9 +168,13 @@ VARIABLE BUS-BYTE \ what the CPU reads from the data bus when it takes an interr
  0 HALTED ! R.PC @ PUSH16 DUP R.PC ! R.WZ ! ;
 : TAKE-INT ( -- )
  P-AT @ R.R @ = IF R.F @ 251 AND R.F ! THEN \ just after LD A,I or LD A,R, P/V reads as 0
- 1 R.R +! 0 IFF1 ! 0 IFF2 ! 7 +T
+ 1 R.R +! 0 IFF1 ! 0 IFF2 !
+ \ IM 0 NOP: 4 T-states plus the two automatic acknowledge waits. Unlike RST,
+ \ it neither pushes PC nor jumps. PC-80S31 supplies $00 on the acknowledge bus.
+ R.IM @ 0= BUS-BYTE @ 0= AND IF 6 +T 0 HALTED ! EXIT THEN
+ 7 +T
  R.IM @ 2 = IF 0 HALTED ! R.PC @ PUSH16 R.I @ 8 LSHIFT BUS-BYTE @ OR RD16 DUP R.PC ! R.WZ ! EXIT THEN
- R.IM @ IF 56 ELSE BUS-BYTE @ DUP 199 AND 199 <> IF -4590 THROW THEN 56 AND THEN TAKEN ; \ IM 0: only an RST
+ R.IM @ IF 56 ELSE BUS-BYTE @ DUP 199 AND 199 <> IF -4590 THROW THEN 56 AND THEN TAKEN ; \ IM 0: NOP or RST
 \ The NMI: an opcode fetch at PC whose byte is not used, one more T-state, then the pushes
 : TAKE-NMI ( -- ) NEVER NMI-AT ! OPCODE DROP R.PC @ 1-W R.PC ! 0 IFF1 ! 1 IR-IDLE 102 TAKEN ;
 : HALT-STEPS ( until -- ) \ repeated M1 cycles, 4 T-states plus waits each, at least once
