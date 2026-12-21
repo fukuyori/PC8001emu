@@ -25,14 +25,14 @@ VIDEO-TABLES
 : EXPAND-ATTRS { row | base offset start finish value end -- }
  ROW-ATTRS 80 ERASE NO-ATTRS? IF EXIT THEN
  VRAM row STRIDE * + CRT-WIDTH + TO base
- base MEMORY@ IF
-  base MEMORY@ 80 MIN TO end
-  ROW-ATTRS end base 1+ MEMORY@ FILL 2 TO offset
+ base VIDEO-MEMORY@ IF
+  base VIDEO-MEMORY@ 80 MIN TO end
+  ROW-ATTRS end base 1+ VIDEO-MEMORY@ FILL 2 TO offset
  THEN
  ATTR-COUNT 2* offset - 0 MAX 0 ?DO
-  base I + MEMORY@ 80 MIN TO start
-  base I + offset + 1+ MEMORY@ TO value
-  I 2 + ATTR-COUNT 2* < IF base I + 2 + MEMORY@ ELSE 80 THEN
+  base I + VIDEO-MEMORY@ 80 MIN TO start
+  base I + offset + 1+ VIDEO-MEMORY@ TO value
+  I 2 + ATTR-COUNT 2* < IF base I + 2 + VIDEO-MEMORY@ ELSE 80 THEN
   DUP 0= IF DROP 80 THEN 80 MIN TO finish
   finish start > IF ROW-ATTRS start + finish start - value FILL THEN
   finish 80 = IF LEAVE THEN
@@ -66,7 +66,7 @@ VIDEO-TABLES
  pattern color ;
 : DRAW-CHAR { x row | character width decor color pattern y -- }
  PORTS $30 + C@ 1 AND IF 1 ELSE 2 THEN TO width
- VRAM row STRIDE * + x + MEMORY@ TO character
+ VRAM row STRIDE * + x + VIDEO-MEMORY@ TO character
  RASTER-HEIGHT 0 DO
   row RASTER-HEIGHT * I + TO y y 200 < IF
    character I x row CHARACTER-LINE TO color TO pattern
@@ -96,6 +96,6 @@ DEFER MACHINE-RENDER
 : TEXT-SCREEN ( -- )
  ROWS 0 DO CRT-WIDTH 0 DO
   PORTS $30 + C@ 1 AND I 1 AND 0= OR IF
-   VRAM J STRIDE * + I + MEMORY@ DUP 32 127 WITHIN 0= IF DROP 32 THEN EMIT
+   VRAM J STRIDE * + I + VIDEO-MEMORY@ DUP 32 127 WITHIN 0= IF DROP 32 THEN EMIT
   THEN LOOP CR LOOP ;
 PREVIOUS PREVIOUS DEFINITIONS

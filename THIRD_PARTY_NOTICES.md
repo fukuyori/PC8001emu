@@ -75,6 +75,13 @@ table in Takeda Toshiya's Common Source Code Project, as documented in
 into this project. The policy is a reference-implementation model; its exact
 agreement with PC-8001 hardware remains unverified.
 
+The mkII memory/graphics and DMA behavior models are also independently encoded
+from documented hardware layout and observable reference behavior, without copying
+or translating CSCP code. Reference revisions, primary manuals and deliberate
+differences are recorded in `docs/mk2-sr-spec.md`, `docs/mk2-memory.md`, and
+`docs/mk2-video.md`. The initial-machine DMA path is retained; the mkII path uses
+physical main RAM for DMA and text display according to the selected model.
+
 ## ROM and media images
 
 ROMs and user-supplied tape/disk software are not covered by the above licenses.

@@ -48,8 +48,8 @@ DEFER DMA-SOURCE ( channel -- byte )
   \ An unwired source/reserved mode is a diagnostic fallback, not a measured
   \ open-bus value: account for the request without inventing memory data.
   1 OF ACTION-OF DMA-SOURCE ['] NO-DMA-SOURCE = IF 1 DMA-FAULT!
-       ELSE ch DMA-SOURCE address WRITE THEN ENDOF
-  2 OF address READ ch DMA-DELIVER ENDOF
+       ELSE ch DMA-SOURCE address DMA-MEMORY! THEN ENDOF
+  2 OF address DMA-MEMORY@ ch DMA-DELIVER ENDOF
   3 OF 3 DMA-FAULT! ENDOF \ reserved mode: count only, never fabricate data
  ENDCASE
  ch DMA-ADVANCE 4 CYCLES +! 4 DMA-TSTATES +! 1 DMA-BYTES +! ;
