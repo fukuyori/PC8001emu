@@ -82,6 +82,18 @@ differences are recorded in `docs/mk2-sr-spec.md`, `docs/mk2-memory.md`, and
 `docs/mk2-video.md`. The initial-machine DMA path is retained; the mkII path uses
 physical main RAM for DMA and text display according to the selected model.
 
+## Reusable YM2203 core
+
+`vendor/ym2203/*.fs` (16 files) are copied without modification from
+<https://github.com/fukuyori/FM7emu/tree/e104ca867fa3ae4a60b660d937f16517084a16cf/src/audio>.
+The reusable components originated in `fukuyori/PC8801emu` (MIT, copyright 2026
+fukuyori) and include derived ymfm components (BSD-3-Clause, copyright 2021
+Aaron Giles), based on ymfm revision `7c14828549bcfc0fde5347aa32518eb25386d68b`.
+Original notices remain in each source file. Complete license texts are retained
+in `vendor/ym2203/LICENSE-MIT.txt` and `vendor/ym2203/LICENSE-BSD-3-Clause.txt`.
+The import revision, dependency closure and SHA-256 manifest are recorded in
+`vendor/ym2203/README.md`. No FM-7 machine implementation or ROM is included.
+
 ## ROM and media images
 
 ROMs and user-supplied tape/disk software are not covered by the above licenses.
