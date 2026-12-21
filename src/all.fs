@@ -1,6 +1,7 @@
 \ SPDX-License-Identifier: GPL-3.0-or-later
 \ Library entry point. Does not open a window or audio device.
 INCLUDE src/machine.fs
+INCLUDE src/model.fs
 INCLUDE src/expansion.fs
 INCLUDE src/wait.fs
 INCLUDE src/rtc.fs
