@@ -94,6 +94,12 @@ in `vendor/ym2203/LICENSE-MIT.txt` and `vendor/ym2203/LICENSE-BSD-3-Clause.txt`.
 The import revision, dependency closure and SHA-256 manifest are recorded in
 `vendor/ym2203/README.md`. No FM-7 machine implementation or ROM is included.
 
+`src/sr-opn.fs` adapts the event scheduling and PCM glue from FM7emu's
+`src/fm-card.fs` and `src/synth.fs` at the same revision (MIT, copyright 2026
+fukuyori). Its SSG mixing arithmetic derives from ymfm under BSD-3-Clause;
+the BSD notice is retained in the adapter. The adapter is identified as
+`MIT AND BSD-3-Clause` and uses the complete license texts listed above.
+
 ## ROM and media images
 
 ROMs and user-supplied tape/disk software are not covered by the above licenses.
