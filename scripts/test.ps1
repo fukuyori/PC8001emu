@@ -6,7 +6,18 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $sigma = (Get-Command $SigmaPath -CommandType Application -ErrorAction Stop).Source
-$tests = @('cpu', 'core', 'video', 'keyboard', 'sound', 'tape', 'tape-rom', 'wav', 'wav-rom', 'expansion', 'disk', 'disk-menu', 'wait', 'rtc', 'dma', 'host', 'integration', 'app')
+$tests = @('cpu', 'core', 'model', 'video', 'keyboard', 'sound', 'tape', 'tape-rom', 'wav', 'wav-rom', 'expansion', 'disk', 'disk-menu', 'wait', 'rtc', 'dma', 'host', 'integration', 'app')
+$modelRoms = @('n80v110.rom', 'font.rom', 'pc8001mk2/n80_2.rom',
+    'pc8001mk2sr/n80_2sr.rom', 'pc8001mk2sr/n80_3.rom',
+    'pc8001mk2sr/font80sr.rom', 'pc8001mk2sr/fonthira.rom')
+$missingModelRoms = @($modelRoms | Where-Object {
+    -not (Test-Path -LiteralPath (Join-Path $root "roms/system/$_") -PathType Leaf)
+})
+if ($missingModelRoms.Count -eq 0) {
+    $tests += 'model-rom'
+} else {
+    Write-Host ('Model ROM loader verification requires: ' + ($missingModelRoms -join ', '))
+}
 if ((Test-Path -LiteralPath (Join-Path $root 'roms/system/disk.rom')) -and
     (Test-Path -LiteralPath (Join-Path $root 'roms/system/mk2fr_disk.rom'))) {
     $tests += 'disk-rom'

@@ -125,14 +125,19 @@ CREATE TEST-PATH 8192 ALLOT VARIABLE TEST-PATH#
  APP-HELP @ TRUE S" SR help parses without boot" CHECK
  FRESH-APP S" --model" ARG+ S" 8001mk2" ARG+ S" --app-version" ARG+ APP-PARSE
  APP-VERSION-ONLY @ TRUE S" mkII app-version without boot" CHECK
+ MODEL-PC8001 MODE-N MODEL!
  S" preserved ROM directory" ROM-DIR!
  ['] APP-CONFIGURE CATCH -4660 S" unsupported configure rejected" CHECK
+ MODEL-ID @ MODEL-PC8001 S" rejected configure preserves selected model" CHECK
+ MODEL-MODE @ MODE-N S" rejected configure preserves selected mode" CHECK
  ROM-DIRECTORY ROM-DIRECTORY# @ S" preserved ROM directory" COMPARE 0 S" rejected configure preserves ROM directory" CHECK
  DRIVE-IMAGES @ 0 S" rejected configure leaves disk unopened" CHECK
  TAPE-LOADED @ 0 S" rejected configure leaves tape unloaded" CHECK
  HOST-PCM @ 0 S" rejected configure leaves PCM closed" CHECK
  TRUE DISK-CONNECTED !
  ['] APP-RUN CATCH -4660 S" unsupported run rejected before cleanup" CHECK
+ MODEL-ID @ MODEL-PC8001 S" rejected run preserves selected model" CHECK
+ MODEL-MODE @ MODE-N S" rejected run preserves selected mode" CHECK
  DISK-CONNECTED @ TRUE S" rejected run preserves disk connection" CHECK
  FALSE DISK-CONNECTED !
  S" roms/system" ROM-DIR!
