@@ -85,6 +85,15 @@ DEFER OPN4-I-PORT-A-IN DEFER OPN4-I-PORT-B-IN
  phase OPH>INDEX + DUP @ steps + $FFFFFFFF AND SWAP !
  next phase OPH>NEXT-GRID + ! at phase OPH>NOW + !
  native IF 1 phase OPH>TICKS + +! THEN ;
+: OPN4-I-NEXT-NATIVE { | phase index repeat distance -- at }
+ \ Owner-only path: OPN4-I-TO has checked this context at batch entry,
+ \ and PHASE-COMMIT preserves its invariants. Keep the overflow guard.
+ OPN4-I-PHASE TO phase
+ phase OPH>INDEX + @ TO index phase OPH>SCALE + @ 3 * TO repeat
+ repeat index repeat MOD - repeat MOD 4294967296 index - MIN TO distance
+ distance 9223372036854775807 phase OPH>NEXT-GRID + @ - 4 / >
+ IF -8840 THROW THEN
+ phase OPH>NEXT-GRID + @ distance 4 * + ;
 : OPN4-I-TO-INNER { target | due timer-due native-due ssg-clocks -- }
  OPN4-I-NATIVE-DUE @ TO native-due
  OPN4-I-TIMER-DUE @ TO timer-due
@@ -100,7 +109,7 @@ DEFER OPN4-I-PORT-A-IN DEFER OPN4-I-PORT-B-IN
   due native-due = IF
    due TRUE OPN4-I-PHASE-COMMIT
    OPN4-I-FM FM-CHIP-STEP OPN4-I-DAC !
-   OPN4-I-PHASE OPH-NEXT-NATIVE@ TO native-due
+   OPN4-I-NEXT-NATIVE TO native-due
    native-due OPN4-I-NATIVE-DUE !
   THEN
   due OPN4-I-SSG-DUE @ = IF
