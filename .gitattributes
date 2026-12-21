@@ -1,5 +1,5 @@
 # Preserve unified patch bytes when core.autocrlf is enabled.
 docs/patches/*.patch -text
 # Keep vendored source and license bytes identical to the recorded import.
-vendor/ym2203/*.fs -text
-vendor/ym2203/LICENSE-*.txt -text
+vendor/ym2203/*.fs -text whitespace=cr-at-eol
+vendor/ym2203/LICENSE-*.txt -text whitespace=cr-at-eol
