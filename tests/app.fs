@@ -115,6 +115,7 @@ CREATE TEST-PATH 8192 ALLOT VARIABLE TEST-PATH#
  FRESH-APP S" --mode" ARG+ S" n80" ARG+ EXPECT-BAD
  FRESH-APP S" --mode" ARG+ S" n80sr" ARG+ EXPECT-BAD
  FRESH-APP S" --model" ARG+ S" 8001mk2" ARG+ S" --mode" ARG+ S" n80sr" ARG+ EXPECT-BAD
+ FRESH-APP S" --model" ARG+ S" 8001mk2" ARG+ S" --expansion" ARG+ S" 8011" ARG+ EXPECT-BAD
  FRESH-APP S" --model" ARG+ S" bad" ARG+ EXPECT-BAD
  FRESH-APP S" --mode" ARG+ S" bad" ARG+ EXPECT-BAD
  FRESH-APP S" --model" ARG+ EXPECT-BAD
@@ -125,6 +126,7 @@ CREATE TEST-PATH 8192 ALLOT VARIABLE TEST-PATH#
  APP-HELP @ TRUE S" SR help parses without boot" CHECK
  FRESH-APP S" --model" ARG+ S" 8001mk2" ARG+ S" --app-version" ARG+ APP-PARSE
  APP-VERSION-ONLY @ TRUE S" mkII app-version without boot" CHECK
+ FRESH-APP S" --model" ARG+ S" 8001mk2sr" ARG+ APP-PARSE
  MODEL-PC8001 MODE-N MODEL!
  S" preserved ROM directory" ROM-DIR!
  ['] APP-CONFIGURE CATCH -4660 S" unsupported configure rejected" CHECK

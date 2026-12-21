@@ -1,5 +1,5 @@
 \ SPDX-License-Identifier: GPL-3.0-or-later
-\ Machine configuration and ROM identity/layout; no new-machine execution yet.
+\ Machine configuration, ROM layout and readiness of the installed components.
 ALSO Z80 ALSO PC8001 DEFINITIONS DECIMAL
 0 CONSTANT MODEL-PC8001 1 CONSTANT MODEL-MK2 2 CONSTANT MODEL-SR
 0 CONSTANT MODE-N 1 CONSTANT MODE-N80 2 CONSTANT MODE-SR

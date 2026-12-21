@@ -1,8 +1,8 @@
 # PC8001emu
 
-Forth Sigma で初代 PC-8001 を再現するエミュレーターです。現在開発中です。
-機種指定の `--model` とBASICモード指定の `--mode` を準備しています。
-mkII/SRは機能を追加する段階のため、現在は指定しても通常起動を拒否します。
+Forth Sigma でPC-8001とPC-8001mkIIを再現するエミュレーターです。現在開発中です。
+機種は `--model`、BASICモードは `--mode` で選びます。
+mkIISRは機能を追加する段階のため、現在は指定しても通常起動を拒否します。
 実装対象は本体、PC-80S31、PCG-8100、本体ブザー、単音・3音サウンド、
 テープ・ディスクの読み書きです。完成済みの機能と未検証の機能は分けて記録します。
 
@@ -29,12 +29,22 @@ Sigma 0.15.2および0.15.3のWindows実行ファイルで、以下を確認し�
 
 作業キューは tque #1868「PC-8001」です。
 
+### mkIIの確認（Sigma 0.15.3）
+
+N/N80-BASICの起動とキーマトリクス経由の計算、裏RAMと増設バンク、
+640×200/320×200の描画、実ROMの`CMD LINE`・`CMD PSET`を確認しました。
+実ウィンドウ180フレームでも描画181/181、PCM underrun・標本破棄0でした。
+採用モデルと対象別の結果は [mkII統合検証](docs/mk2-validation.md) を参照してください。
+媒体の読み書きはtque #3374で機種・BASICモードごとに検証します。
+
 ## 現在の開発版を起動する
 
 PowerShell でリポジトリのルートへ移動し、Sigma のパスを指定して実行します。
 
 ```powershell
 .\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe'
+# mkIIのN80-BASICをディスク装置なしで起動する場合
+.\scripts\run.ps1 -SigmaPath sigma --model 8001mk2 --mode n80 --no-disk
 # WAVを接続して起動する場合
 .\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' --tape 'roms/tape/example.wav'
 # CMT/T88に録音する場合（BASICでCSAVEを実行し、F12で終了）
@@ -84,6 +94,8 @@ S" roms/tape/example.wav" TAPE-LOAD
 `roms/system/n80v110.rom`（24,576バイト）と
 `roms/system/font.rom`（2,048バイト）を利用者が用意してください。
 `roms` は Git 対象外です。ディスク装置の ROM は別途必要です。
+mkIIには共通の`font.rom`と`roms/system/pc8001mk2/n80_2.rom`（32,768バイト）を使います。
+`--rom-dir`は機種フォルダの親となる`roms/system`相当のディレクトリを指定します。
 
 ## コアの検証
 

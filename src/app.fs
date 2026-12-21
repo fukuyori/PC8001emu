@@ -145,6 +145,7 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  APP-MODE-EXPLICIT @ 0= IF APP-MODEL @ APP-MODE ! THEN
  APP-MODEL @ APP-MODE @ MODEL-VALID? 0= IF BAD-APP-OPTION THROW THEN
  APP-BASIC-EXPLICIT @ APP-MODEL @ MODEL-PC8001 <> AND IF BAD-APP-OPTION THROW THEN
+ APP-MODEL @ MODEL-MK2 = APP-EXPANSION @ EXP-PC8011 = AND IF BAD-APP-OPTION THROW THEN
  APP-TAPE# @ 0<> APP-RECORD# @ 0<> AND IF BAD-APP-OPTION THROW THEN
  APP-NO-DISK @ APP-DISK-ROM# @ APP-DISK0# @ OR APP-DISK1# @ OR 0<> AND IF BAD-APP-OPTION THROW THEN
  APP-HEADLESS @ APP-FRAMES @ 0= AND IF 120 APP-FRAMES ! THEN ;
@@ -154,7 +155,7 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
   APP-OPTION 0= IF BAD-APP-OPTION THROW THEN
  REPEAT 2DROP APP-VALIDATE ;
 : APP-USAGE ( -- )
- ." PC8001emu - PC-8001 / PC-80S31 / PCG-8100" CR
+ ." PC8001emu - PC-8001 / PC-8001mkII / PC-80S31 / PCG-8100" CR
  ." Usage: PC8001emu.exe [options]" CR
  ."        sigma pc8001.fs [options]" CR
  ." --help                 Show this help (no ROMs required)" CR
@@ -165,9 +166,10 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  ." --basic 101|102|110     N-BASIC version (default 110)" CR
  ." --model 8001|8001mk2|8001mk2sr  Machine (default 8001)" CR
  ." --mode n|n80|n80sr      BASIC mode (default: n, n80, n80sr by machine)" CR
- ."                        mkII/SR configuration only; execution is not enabled yet." CR
+ ."                        SR configuration only; execution is not enabled yet." CR
  ."                        --basic applies only to model 8001." CR
  ." --expansion none|8011|8012  RAM expansion: none, 32 KiB, or 128 KiB" CR
+ ."                        mkII: 8011 unavailable; 8012 adds banks 1..3 to internal bank 0." CR
  ." --tape FILE            Load CMT, T88, or PCM WAV (manual CLOAD or MON L)" CR
  ." --record FILE          Record T88 (.t88) or raw CMT; replaces file; no WAV output" CR
  ." --tape-baud 600|1200    CMT/WAV decode baud (default 600)" CR
@@ -225,7 +227,7 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  ['] APP-BODY CATCH ['] TAPE-CLOSE KEEP-FIRST ['] TAPE-EJECT KEEP-FIRST ['] APP-EJECT-DISKS KEEP-FIRST THROW ;
 : APP-ERROR ( error -- )
  DUP -4660 = IF
-  DROP ." PC8001emu: mkII/SR configuration is being prepared; execution is not enabled yet." CR EXIT THEN
+  DROP ." PC8001emu: the selected machine is being prepared; execution is not enabled yet." CR EXIT THEN
  ." PC8001emu: " DUP -4614 = IF ." WAV recording is unsupported; use a .t88 or .cmt output path." CR DROP EXIT THEN
  DUP BAD-APP-OPTION = IF
   ." invalid option or value near " APP-BAD-ARG APP-BAD-ARG# @ TYPE ." . Use --help." CR

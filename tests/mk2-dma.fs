@@ -1,8 +1,6 @@
 \ SPDX-License-Identifier: GPL-3.0-or-later
 \ Artificial ROM/RAM patterns; tests the selected DMA and display bus.
 INCLUDE src/all.fs
-[UNDEFINED] MK2-CONTROL [IF] INCLUDE src/mk2.fs [THEN]
-[UNDEFINED] MK2-RENDER [IF] INCLUDE src/mk2-video.fs [THEN]
 ALSO Z80 ALSO PC8001 DEFINITIONS DECIMAL
 VARIABLE CHECKS VARIABLE FAILURES VARIABLE RECEIVED
 : CHECK { actual expected a n -- }

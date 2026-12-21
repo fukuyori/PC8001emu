@@ -1,9 +1,7 @@
 \ SPDX-License-Identifier: GPL-3.0-or-later
 \ Uses user-supplied mkII and font ROMs without modification.
 INCLUDE src/all.fs
-[UNDEFINED] MK2-CONTROL [IF] INCLUDE src/mk2.fs [THEN]
 ALSO Z80 ALSO PC8001 DEFINITIONS DECIMAL
-TRUE MK2-VIDEO-READY !
 VARIABLE CHECKS VARIABLE FAILURES CREATE TEXT-ROW 80 ALLOT
 : CHECK { flag a n -- } 1 CHECKS +! flag 0= IF 1 FAILURES +! ." FAIL " a n TYPE CR THEN ;
 : SCREEN-HAS? { a n -- flag }
