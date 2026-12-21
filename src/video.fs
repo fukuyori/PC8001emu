@@ -6,6 +6,8 @@ CREATE ROW-ATTRS 80 ALLOT
 CREATE LINE8 8 256 * 8 * ALLOT
 CREATE LINE16 8 256 * 16 * ALLOT
 VARIABLE COLOR-ATTR VARIABLE DECOR-ATTR
+VARIABLE TEXT-COVERAGE
+VARIABLE TEXT-REVERSE-COLOR
 : PATTERN! { color pattern -- }
  color 256 * pattern + { index }
  8 0 DO pattern 128 I RSHIFT AND IF color ELSE 0 THEN
@@ -59,7 +61,8 @@ VIDEO-TABLES
  ELSE decor 2 AND BLINK-OFF? AND IF 0 TO pattern THEN THEN
  raster 0= decor 16 AND AND IF 255 TO pattern THEN
  raster RASTER-HEIGHT 1- = decor 32 AND AND IF 255 TO pattern THEN
- decor 4 AND IF pattern 255 XOR TO pattern THEN
+ decor 4 AND IF TEXT-REVERSE-COLOR @ IF TEXT-REVERSE-COLOR @ 1- TO color
+  ELSE pattern 255 XOR TO pattern THEN THEN
  pattern color ;
 : DRAW-CHAR { x row | character width decor color pattern y -- }
  PORTS $30 + C@ 1 AND IF 1 ELSE 2 THEN TO width
@@ -68,12 +71,16 @@ VIDEO-TABLES
   row RASTER-HEIGHT * I + TO y y 200 < IF
    character I x row CHARACTER-LINE TO color TO pattern
    DISPLAY-REVERSE @ IF pattern 255 XOR TO pattern THEN
+   TEXT-COVERAGE @ IF
+    8 width * 0 DO pattern 128 I width / RSHIFT AND 0<>
+     TEXT-COVERAGE @ y 640 * + x 8 * + I + C! LOOP
+   THEN
    color 256 * pattern +
    width 1 = IF 8 * LINE8 + ELSE 16 * LINE16 + THEN
    PIXELS y 640 * + x 8 * + width 8 * MOVE
   THEN
  LOOP ;
-: RENDER { | attribute -- }
+: RENDER-TEXT { | attribute -- }
  PIXELS 640 200 * ERASE DISPLAY-ON @ 0<> DMA-MODE @ 4 AND 0<> AND 0= IF EXIT THEN
  $E8 COLOR-ATTR ! 0 DECOR-ATTR !
  ROWS 0 DO I EXPAND-ATTRS
@@ -83,6 +90,9 @@ VIDEO-TABLES
    PORTS $30 + C@ 1 AND I 1 AND 0= OR IF I J DRAW-CHAR THEN
   LOOP
  LOOP ;
+DEFER MACHINE-RENDER
+' RENDER-TEXT IS MACHINE-RENDER
+: RENDER ( -- ) MACHINE-RENDER ;
 : TEXT-SCREEN ( -- )
  ROWS 0 DO CRT-WIDTH 0 DO
   PORTS $30 + C@ 1 AND I 1 AND 0= OR IF
