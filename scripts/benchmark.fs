@@ -1,0 +1,35 @@
+\ SPDX-License-Identifier: GPL-3.0-or-later
+\ Headless initial-machine benchmark. Run from the repository root.
+\ FRAME includes CPU, DMA, WAIT, sound and other peripherals.
+\ Sound timing instrumentation is included in the FRAME measurement.
+INCLUDE src/all.fs
+ALSO Z80 ALSO PC8001 DEFINITIONS DECIMAL
+300 CONSTANT BENCH-FRAMES
+VARIABLE BENCH-FRAME-US VARIABLE BENCH-RENDER-US VARIABLE BENCH-SOUND-US
+VARIABLE BENCH-SAMPLES
+: BENCH-NOW ( -- microseconds ) UTIME DROP ;
+: BENCH-SOUND ( -- )
+ BENCH-NOW { start }
+ SOUND-TICK SOUND-DROP
+ BENCH-NOW start - BENCH-SOUND-US +! ;
+' BENCH-SOUND IS SOUND-SYNC
+: BENCH-RUN ( -- )
+ POWER-DEVICES 120 0 DO FRAME SOUND-DROP LOOP
+ 0 BENCH-FRAME-US ! 0 BENCH-RENDER-US ! 0 BENCH-SOUND-US !
+ SOUND-SAMPLES @ BENCH-SAMPLES !
+ BENCH-FRAMES 0 DO
+  BENCH-NOW { start } FRAME BENCH-NOW start - BENCH-FRAME-US +!
+  BENCH-NOW TO start RENDER BENCH-NOW start - BENCH-RENDER-US +!
+ LOOP
+ ." frames=" BENCH-FRAMES .
+ ." frame-us=" BENCH-FRAME-US @ .
+ ." render-us=" BENCH-RENDER-US @ .
+ ." sound-us-within-frame=" BENCH-SOUND-US @ .
+ ." nominal-guest-us=" BENCH-FRAMES FRAME-T * 4 / .
+ ." samples=" SOUND-SAMPLES @ BENCH-SAMPLES @ - .
+ ." dropped=" SOUND-DROPPED @ . CR
+ SOUND-DROPPED @ IF -4699 THROW THEN
+ CYCLES @ SOUND-TIME @ <> IF -4699 THROW THEN
+ DEPTH IF -4699 THROW THEN ;
+: BENCHMARK ( -- ) 3 0 DO BENCH-RUN LOOP ;
+BENCHMARK BYE
