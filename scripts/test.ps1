@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $sigma = (Get-Command $SigmaPath -CommandType Application -ErrorAction Stop).Source
-$tests = @('cpu', 'core', 'model', 'video', 'mk2', 'mk2-video', 'mk2-expansion', 'mk2-dma', 'keyboard', 'sound', 'tape', 'tape-rom', 'wav', 'wav-rom', 'expansion', 'disk', 'disk-menu', 'wait', 'rtc', 'dma', 'host', 'integration', 'app')
+$tests = @('cpu', 'core', 'model', 'video', 'video-mask', 'mk2', 'mk2-video', 'mk2-expansion', 'mk2-dma', 'keyboard', 'sound', 'sr-opn', 'sr-opn-equivalence', 'tape', 'tape-rom', 'wav', 'wav-rom', 'expansion', 'disk', 'disk-menu', 'wait', 'rtc', 'dma', 'host', 'integration', 'app')
 $modelRoms = @('n80v110.rom', 'font.rom', 'pc8001mk2/n80_2.rom',
     'pc8001mk2sr/n80_2sr.rom', 'pc8001mk2sr/n80_3.rom',
     'pc8001mk2sr/font80sr.rom', 'pc8001mk2sr/fonthira.rom')
