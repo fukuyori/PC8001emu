@@ -96,7 +96,48 @@ CREATE TEST-PATH 8192 ALLOT VARIABLE TEST-PATH#
  APP-ROOT# @ 0 S" overlong executable name leaves root unresolved without THROW" CHECK
  FRESH-APP S" --rom-dir" ARG+ S" explicit" ARG+ APP-PARSE
  APP-ROM-DIR-EXPLICIT @ TRUE S" explicit ROM folder overrides executable lookup" CHECK ;
-TEST-DEFAULTS TEST-OPTIONS TEST-INVALID TEST-PATHS TEST-RECORD-OPTION
+: TEST-MODELS ( -- )
+ FRESH-APP APP-PARSE
+ APP-MODEL @ MODEL-PC8001 S" default initial machine" CHECK
+ APP-MODE @ MODE-N S" default N mode" CHECK
+ FRESH-APP S" --model" ARG+ S" 8001mk2" ARG+ APP-PARSE
+ APP-MODE @ MODE-N80 S" mkII default N80" CHECK
+ FRESH-APP S" --model" ARG+ S" 8001mk2sr" ARG+ APP-PARSE
+ APP-MODE @ MODE-SR S" SR default N80SR" CHECK
+ FRESH-APP S" --mode" ARG+ S" n" ARG+ S" --model" ARG+ S" 8001mk2sr" ARG+ APP-PARSE
+ APP-MODE @ MODE-N S" explicit mode before model" CHECK
+ FRESH-APP S" --model" ARG+ S" 8001mk2" ARG+ S" --mode" ARG+ S" n" ARG+ APP-PARSE
+ APP-MODE @ MODE-N S" mkII accepts N mode" CHECK
+ FRESH-APP S" --model" ARG+ S" 8001mk2sr" ARG+ S" --mode" ARG+ S" n80" ARG+ APP-PARSE
+ APP-MODE @ MODE-N80 S" SR accepts N80 mode" CHECK
+ FRESH-APP S" --model" ARG+ S" 8001" ARG+ S" --mode" ARG+ S" n" ARG+ APP-PARSE
+ APP-MODEL @ MODEL-PC8001 S" explicit initial model" CHECK
+ FRESH-APP S" --mode" ARG+ S" n80" ARG+ EXPECT-BAD
+ FRESH-APP S" --mode" ARG+ S" n80sr" ARG+ EXPECT-BAD
+ FRESH-APP S" --model" ARG+ S" 8001mk2" ARG+ S" --mode" ARG+ S" n80sr" ARG+ EXPECT-BAD
+ FRESH-APP S" --model" ARG+ S" bad" ARG+ EXPECT-BAD
+ FRESH-APP S" --mode" ARG+ S" bad" ARG+ EXPECT-BAD
+ FRESH-APP S" --model" ARG+ EXPECT-BAD
+ FRESH-APP S" --mode" ARG+ EXPECT-BAD
+ FRESH-APP S" --basic" ARG+ S" 110" ARG+ S" --model" ARG+ S" 8001mk2" ARG+ EXPECT-BAD
+ FRESH-APP S" --model" ARG+ S" 8001mk2sr" ARG+ S" --basic" ARG+ S" 101" ARG+ EXPECT-BAD
+ FRESH-APP S" --model" ARG+ S" 8001mk2sr" ARG+ S" --help" ARG+ APP-PARSE
+ APP-HELP @ TRUE S" SR help parses without boot" CHECK
+ FRESH-APP S" --model" ARG+ S" 8001mk2" ARG+ S" --app-version" ARG+ APP-PARSE
+ APP-VERSION-ONLY @ TRUE S" mkII app-version without boot" CHECK
+ S" preserved ROM directory" ROM-DIR!
+ ['] APP-CONFIGURE CATCH -4660 S" unsupported configure rejected" CHECK
+ ROM-DIRECTORY ROM-DIRECTORY# @ S" preserved ROM directory" COMPARE 0 S" rejected configure preserves ROM directory" CHECK
+ DRIVE-IMAGES @ 0 S" rejected configure leaves disk unopened" CHECK
+ TAPE-LOADED @ 0 S" rejected configure leaves tape unloaded" CHECK
+ HOST-PCM @ 0 S" rejected configure leaves PCM closed" CHECK
+ TRUE DISK-CONNECTED !
+ ['] APP-RUN CATCH -4660 S" unsupported run rejected before cleanup" CHECK
+ DISK-CONNECTED @ TRUE S" rejected run preserves disk connection" CHECK
+ FALSE DISK-CONNECTED !
+ S" roms/system" ROM-DIR!
+ MODEL-PC8001 MODE-N MODEL! ;
+TEST-DEFAULTS TEST-OPTIONS TEST-INVALID TEST-PATHS TEST-RECORD-OPTION TEST-MODELS
 DEPTH 0 S" application parser stack balanced" CHECK
 : FINISH-APP ( -- ) CHECKS @ . ." app checks, " FAILURES @ . ." failures" CR FAILURES @ IF -4599 THROW THEN ;
 FINISH-APP BYE
