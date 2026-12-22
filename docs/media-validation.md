@@ -3,6 +3,15 @@
 Windows x64 / Sigma 0.15.3で実行しました。ROM・WAV・CMT・D88は利用者が`roms`に配置したものです。
 媒体のバイト列をソースや配布物へ追加していません。
 
+## 初代Disk BASICの追検証（2026-12-22、#3512）
+
+Sigma 0.15.7で`tests/disk-basic.fs`を再実行し、2種類の装置ROMで39項目・失敗0。
+N-BASICで構文エラーになる`CLS`を、資料と実ROMで確認した`PRINT CHR$(12)`へ変更した。
+マーカー表示が消えることと、大文字・小文字のエラー表示がないことを検査し、
+古い入力や出力をLOAD/LIST/RUNの成功と取り違えないよう補強した。
+ログは`.work/disk-basic-clear-final.log`。エミュレーター本体と元の媒体は変更していない。
+以下は2026-12-14時点の検証記録。
+
 ## Disk BASICと実ディスク装置ROM
 
 初代PC-8001用の`N-BASIC System Disk PC-8034-2W.d88`を使用し、
