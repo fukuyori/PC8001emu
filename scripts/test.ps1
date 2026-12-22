@@ -10,6 +10,9 @@ Include native YM2203 integration tests. Requires a compatible Sigma runtime.
 .PARAMETER Media
 Include mkII/SR CMT, T88, WAV and Disk BASIC roundtrips using local ROMs and
 BASIC system disks. Requires NativeOpn. Writes generated media only to .work.
+.PARAMETER Games
+Include the selected Mario Bros. Special T88 and Mappy D88 compatibility tests.
+Requires NativeOpn, local machine ROMs and the user-supplied game media.
 .EXAMPLE
 .\scripts\test.ps1 -Window -NativeOpn -Media
 #>
@@ -18,7 +21,8 @@ param(
     [string]$SigmaPath = 'sigma',
     [switch]$Window,
     [switch]$NativeOpn,
-    [switch]$Media
+    [switch]$Media,
+    [switch]$Games
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -66,6 +70,22 @@ if ($Media) {
     }
     $tests += @('disk-basic', 'mk2-sr-tape', 'mk2-sr-wav', 'mk2-sr-disk')
 }
+if ($Games) {
+    if (-not $NativeOpn) { throw '-Games requires -NativeOpn and a Sigma runtime with native YM2203 support.' }
+    $selectedMarioMedia = 'roms/games/1984/PC-8001mkII/Mario Bros. Special (1984)(Hudson Soft).t88'
+    $selectedGameFiles = @(
+        'roms/system/disk.rom', $selectedMarioMedia,
+        'roms/games/1986/PC-8001mkIISR/Mappy (1986)(Dempa).d88'
+    )
+    $missingGames = @($selectedGameFiles | Where-Object {
+        -not (Test-Path -LiteralPath (Join-Path $root $_) -PathType Leaf)
+    })
+    if ($missingModelRoms.Count -gt 0 -or $missingGames.Count -gt 0) {
+        throw ('Selected game tests require local ROMs and private media: ' +
+            (($missingModelRoms + $missingGames) -join ', '))
+    }
+    $tests += @('mario-special', 'mappy')
+}
 if ($Window) { $tests += @('window', 'disk-menu-window') }
 if ($Window -and $hasMk2Roms) { $tests += 'mk2-window' }
 if ($Window -and $missingModelRoms.Count -eq 0) { $tests += 'sr-window' }
@@ -89,7 +109,9 @@ try {
             if ($LASTEXITCODE -ne 0) { throw 'WAV fixture generation failed' }
         }
         Write-Host "Testing $test"
-        & $sigma "tests/$test.fs"
+        $testArguments = @("tests/$test.fs")
+        if ($test -eq 'mario-special') { $testArguments += (Join-Path $root $selectedMarioMedia) }
+        & $sigma @testArguments
         if ($LASTEXITCODE -ne 0) { throw "$test failed (exit $LASTEXITCODE)" }
     }
     if ($NativeOpn) {

@@ -1,5 +1,15 @@
 # PC8001emu 引き継ぎ
 
+## 選定2作品の機能試験（2026-12-22、#3519〜#3522）
+
+Mario Bros. Specialは15項目、Mappyは32項目成功。Space開始、テンキー4/6の移動、
+MarioのSpaceジャンプ、初期区間の進行とPCMを確認した。
+タイトルPCMをプレイ区間へ混ぜない統計と、無入力の位置対照を使う。
+試験は2cfada6/7292c5eへpushしてremote一致を確認。原媒体3件のSHAも前後一致。
+[選定ソフト検証](docs/selected-games-validation.md)に範囲と再現手順を記録する。
+実OSキーはComputer UseのFORTH Sigmaアクセス拒否で停止。#3525の有効化後に#3522を再開する。
+Marioの無入力実窓PCMはunderrun0/drop0、Mappyの実窓PCMはアクセス有効化後に行う。
+
 ## Sigma Issue #12への回答（2026-12-22、#3513）
 
 同tick処理順とS16LE既定混合比について、PC8001emu側は両方「確定してよい」と返信した。

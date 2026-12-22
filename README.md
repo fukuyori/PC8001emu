@@ -116,10 +116,14 @@ sigma tests/core.fs
 .\scripts\test.ps1 -Window
 # native YM2203と、手元のBASICシステムディスクを使った機種別の媒体検証
 .\scripts\test.ps1 -Window -NativeOpn -Media
+# 利用者配置の選定2作品で起動・操作・PCMを検査する場合
+.\scripts\test.ps1 -NativeOpn -Games
 ```
 
 `-Media`は`-NativeOpn`と、[媒体検証](docs/mk2-sr-media-validation.md)に記載したROM・
 BASICシステムディスクを必要とします。自作BASICの保存先は`.work`で、元の媒体を保持します。
+`-Games`は[選定ソフト検証](docs/selected-games-validation.md)の私有媒体を必要とします。
+機能試験と実OSキー入力の検査範囲は同文書に記録しています。
 
 ## ライセンス
 

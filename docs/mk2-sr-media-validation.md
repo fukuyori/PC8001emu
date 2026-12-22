@@ -86,5 +86,6 @@ Disk versionのローダーからファイル数を指定し、SAVE/LOADで確�
 ## ソフト互換性の対象選定
 
 2026-12-22、レモンが#3510で推奨した2本の検証を了承した。
-mkIIのMario Bros. Special（T88）とSRのMappy（D88）について、入力・音・開始・継続動作を検証する。
+mkIIのMario Bros. Special（T88）とSRのMappy（D88）の機能試験と実窓検査の現在地は、
+[選定ソフト検証](selected-games-validation.md)に記録した。
 基礎媒体試験の成功をゲームの動作保証とはしない。
