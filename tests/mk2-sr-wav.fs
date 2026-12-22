@@ -1,0 +1,39 @@
+\ SPDX-License-Identifier: GPL-3.0-or-later
+\ WAVs encoded from the self-authored per-model CSAVE data, not user media.
+INCLUDE src/all.fs
+INCLUDE src/sr-audio.fs
+ALSO Z80 ALSO PC8001 DEFINITIONS DECIMAL
+VARIABLE CHECKS CREATE TEXT-ROW 80 ALLOT
+: ASSERT { flag a n -- }
+ 1 CHECKS +! flag 0= IF ." FAIL " a n TYPE CR TEXT-SCREEN -4699 THROW THEN ;
+: SCREEN-HAS? { a n -- flag }
+ ROWS 0 DO
+  CRT-WIDTH 0 DO VRAM J STRIDE * + I + VIDEO-MEMORY@ TEXT-ROW I + C! LOOP
+  PORTS $30 + C@ 1 AND 0= IF CRT-WIDTH 2/ 0 DO TEXT-ROW I 2* + C@ TEXT-ROW I + C! LOOP THEN
+  TEXT-ROW PORTS $30 + C@ 1 AND IF CRT-WIDTH ELSE CRT-WIDTH 2/ THEN a n SEARCH
+  IF 2DROP TRUE UNLOOP EXIT THEN 2DROP
+ LOOP FALSE ;
+: CONSUME ( -- ) MODEL-ID @ MODEL-SR = IF SR-AUDIO-SYNC ELSE SOUND-TICK THEN SOUND-DROP ;
+: TEST-WAV { model mode path length -- }
+ TAPE-CLOSE TAPE-EJECT model mode MODEL! POWER-DEVICES ['] CONSUME IS SOUND-SYNC
+ 120 FRAMES-RUN S" Ok" SCREEN-HAS? S" BASIC ready before WAV load" ASSERT
+ path length TYPE CR path length TAPE-LOAD
+ WAV-FRAMING-ERRORS @ 0= S" self-authored WAV has no framing errors" ASSERT
+ WAV-BYTES @ 20 500 WITHIN S" WAV decoder contains BASIC image" ASSERT
+ S" CLS" TYPE-LINE 30 FRAMES-RUN
+ S\" CLOAD \"XMTEST\"" TYPE-LINE 1000 FRAMES-RUN
+ S" Found:XMTEST" SCREEN-HAS? S" CLOAD finds WAV header" ASSERT
+ S" CLS" TYPE-LINE 30 FRAMES-RUN S" LIST" TYPE-LINE 30 FRAMES-RUN
+ S" 10 PRINT 12345*2" SCREEN-HAS? S" WAV restores BASIC program" ASSERT
+ S" CLS" TYPE-LINE 30 FRAMES-RUN S" RUN" TYPE-LINE 30 FRAMES-RUN
+ S"  24690" SCREEN-HAS? S" WAV-loaded program runs" ASSERT
+ SOUND-DROPPED @ 0= S" audio consumed without dropped samples" ASSERT TAPE-EJECT ;
+: TEST-ALL ( -- )
+ MODEL-MK2 MODE-N S" .work/mk2-n-tape.wav" TEST-WAV
+ MODEL-MK2 MODE-N80 S" .work/mk2-n80-tape.wav" TEST-WAV
+ MODEL-SR MODE-N S" .work/sr-n-tape.wav" TEST-WAV
+ MODEL-SR MODE-N80 S" .work/sr-n80-tape.wav" TEST-WAV
+ MODEL-SR MODE-SR S" .work/sr-sr-tape.wav" TEST-WAV
+ MODEL-AUDIO-CLOSE TAPE-CLOSE TAPE-EJECT DEPTH 0= S" stack balanced" ASSERT
+ CHECKS @ . ." mkII/SR WAV checks passed" CR ;
+TEST-ALL BYE
