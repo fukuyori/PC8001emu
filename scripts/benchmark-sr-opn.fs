@@ -1,7 +1,11 @@
 \ SPDX-License-Identifier: MIT
 \ Self-authored FM3 (all twelve operators active) + SSG3/noise/envelope.
-INCLUDE src/sr-opn.fs
-ALSO PC8001-OPN DEFINITIONS DECIMAL
+[DEFINED] NATIVE-OPN [IF]
+ INCLUDE src/sr-opn-native.fs ALSO PC8001-OPN-NATIVE
+[ELSE]
+ INCLUDE src/sr-opn.fs ALSO PC8001-OPN
+[THEN]
+DEFINITIONS DECIMAL
 : BREG! { value reg -- } reg OPN4-NOW @ OPN4-ADDRESS! value OPN4-NOW @ OPN4-DATA! ;
 : BPATCH
  3 0 DO
@@ -23,4 +27,6 @@ ALSO PC8001-OPN DEFINITIONS DECIMAL
  LOOP
  ." us=" UTIME DROP start - . ." samples=" OPN4-SAMPLES @ .
  ." dropped=" OPN4-DROPPED @ . ." checksum=" hash . CR ;
-BENCH BENCH BENCH BYE
+BENCH BENCH BENCH
+[DEFINED] NATIVE-OPN [IF] OPN4-CLOSE [THEN]
+BYE

@@ -1,0 +1,65 @@
+\ SPDX-License-Identifier: MIT
+\ Optional standalone Sigma YM2608 test using the user's ROM; no machine model added.
+REQUIRE-AUDIO ALSO AUDIO
+VARIABLE CHIP VARIABLE NOW VARIABLE CHECKS VARIABLE FAILURES
+CREATE RHYTHM-ROM 8192 ALLOT
+12000 CONSTANT RHYTHM-FRAMES
+CREATE PCM RHYTHM-FRAMES 4 * ALLOT
+CREATE EXPECTED RHYTHM-FRAMES 4 * ALLOT
+VARIABLE ROM-FILE VARIABLE OUTPUT
+: CHECK { actual expected a n -- }
+ 1 CHECKS +! actual expected <> IF 1 FAILURES +! ." FAIL " a n TYPE
+ ." got=" actual . ." expected=" expected . CR THEN ;
+: LOAD-ROM ( -- )
+ S" roms/system/ym2608_adpcm_rom.bin" R/O BIN OPEN-FILE THROW ROM-FILE !
+ RHYTHM-ROM 8192 ROM-FILE @ READ-FILE THROW 8192 S" rhythm ROM size" CHECK
+ PCM 1 ROM-FILE @ READ-FILE THROW 0 S" no extra ROM bytes" CHECK
+ ROM-FILE @ CLOSE-FILE THROW ;
+: REG! { value reg -- }
+ reg 0 NOW @ CHIP @ SND-CHIP-WRITE THROW
+ value 1 NOW @ CHIP @ SND-CHIP-WRITE THROW ;
+: RESET CHIP @ SND-CHIP-RESET THROW 0 NOW ! ;
+: SETUP 63 $11 REG! 6 0 DO 223 $18 I + REG! LOOP ;
+: RENDER ( -- )
+ NOW @ 1996800 + NOW !
+ PCM 0 NOW @ PCM RHYTHM-FRAMES CHIP @ SND-CHIP-RUN THROW
+ NOW @ S" rhythm run target" CHECK
+ RHYTHM-FRAMES S" rhythm frame count" CHECK 0 S" no batched events" CHECK ;
+: ENERGY { channel | total -- energy }
+ RHYTHM-FRAMES 0 DO
+  PCM I 4 * + channel 2* + DUP C@ SWAP 1+ C@ 8 LSHIFT OR
+  DUP 32767 > IF 65536 - THEN ABS +TO total
+ LOOP total ;
+: TEST-ROM ( -- )
+ RESET SETUP 1 $10 REG! RENDER
+ 0 ENERGY 1 ENERGY + 0 S" rhythm without ROM is silent" CHECK
+ RESET RHYTHM-ROM 8192 CHIP @ SND-CHIP-ROM THROW
+ SETUP 1 $10 REG! RENDER PCM EXPECTED RHYTHM-FRAMES 4 * MOVE
+ 0 ENERGY 0> TRUE S" rhythm ROM produces left signal" CHECK
+ 1 ENERGY 0> TRUE S" rhythm ROM produces right signal" CHECK
+ RESET SETUP 1 $10 REG! RENDER
+ PCM RHYTHM-FRAMES 4 * EXPECTED RHYTHM-FRAMES 4 * COMPARE
+ 0 S" RESET retains ROM with deterministic rhythm" CHECK ;
+: TEST-PAN ( -- )
+ RESET SETUP 159 $18 REG! 1 $10 REG! RENDER
+ 0 ENERGY 0> TRUE S" left pan has left signal" CHECK
+ 1 ENERGY 0 S" left pan excludes right" CHECK
+ RESET SETUP 95 $18 REG! 1 $10 REG! RENDER
+ 0 ENERGY 0 S" right pan excludes left" CHECK
+ 1 ENERGY 0> TRUE S" right pan has right signal" CHECK ;
+: EXPORT-RHYTHMS ( -- )
+ S" .work/ym2608-rhythm.pcm" W/O BIN CREATE-FILE THROW OUTPUT !
+ 6 0 DO
+  RESET SETUP 1 I LSHIFT $10 REG! RENDER
+  0 ENERGY 0> TRUE S" each rhythm key has left signal" CHECK
+  1 ENERGY 0> TRUE S" each rhythm key has right signal" CHECK
+  ." rhythm-key=" 1 I LSHIFT . ." left-energy=" 0 ENERGY .
+  ." right-energy=" 1 ENERGY . CR
+  PCM RHYTHM-FRAMES 4 * OUTPUT @ WRITE-FILE THROW
+ LOOP OUTPUT @ CLOSE-FILE THROW ;
+LOAD-ROM
+SND-CHIP-YM2608 7987200 48000 2 SND-CHIP-S16LE SND-CHIP-CREATE THROW CHIP !
+TEST-ROM TEST-PAN EXPORT-RHYTHMS CHIP @ SND-CHIP-DESTROY THROW
+DEPTH 0 S" stack balanced" CHECK
+CHECKS @ . ." YM2608 rhythm checks; " FAILURES @ . ." failures" CR
+: FINISH FAILURES @ IF -4699 THROW THEN ; FINISH BYE

@@ -47,7 +47,7 @@ COVERAGE-TABLES
   finish start > IF ROW-ATTRS start + finish start - value FILL THEN
   finish 80 = IF LEAVE THEN
  2 +LOOP ;
-: GLYPH { character raster semi -- pattern }
+: DEFAULT-GLYPH { character raster semi -- pattern }
  semi IF
   raster 2/ 3 AND { bit }
   character 1 bit LSHIFT AND IF $F0 ELSE 0 THEN
@@ -55,6 +55,7 @@ COVERAGE-TABLES
  THEN
  raster 8 >= IF 0 EXIT THEN
  PCG-ENABLED @ IF PCG-RAM ELSE FONT-ROM THEN character 8 * + raster + C@ ;
+DEFER GLYPH ' DEFAULT-GLYPH IS GLYPH
 : CURSOR-HERE? { x row raster -- flag }
  CURSOR-ON @ 0= IF FALSE EXIT THEN
  row CURSOR-Y @ <> IF FALSE EXIT THEN
