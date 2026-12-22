@@ -83,6 +83,7 @@ try {
         @{ Directory = 'vendor/sigma'; Filter = '*.fs' },
         @{ Directory = 'tests'; Filter = '*.fs' },
         @{ Directory = 'tests'; Filter = 'generate-wav-fixtures.py' },
+        @{ Directory = 'tests'; Filter = 'generate-sr-video-fixtures.py' },
         @{ Directory = 'scripts'; Filter = '*.ps1' },
         @{ Directory = 'installer'; Filter = '*.iss' },
         @{ Directory = 'docs'; Filter = '*.md' }

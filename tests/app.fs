@@ -3,6 +3,7 @@ TRUE CONSTANT NO-APP-START
 INCLUDE pc8001.fs
 ALSO Z80 ALSO PC8001 DEFINITIONS DECIMAL
 VARIABLE CHECKS VARIABLE FAILURES
+VARIABLE SAVED-SR-READY
 : CHECK { actual expected a n -- }
  1 CHECKS +! actual expected <> IF
   1 FAILURES +! ." FAIL " a n TYPE ." : got " actual . ." expected " expected . CR
@@ -128,6 +129,7 @@ CREATE TEST-PATH 8192 ALLOT VARIABLE TEST-PATH#
  APP-VERSION-ONLY @ TRUE S" mkII app-version without boot" CHECK
  FRESH-APP S" --model" ARG+ S" 8001mk2sr" ARG+ APP-PARSE
  MODEL-PC8001 MODE-N MODEL!
+ SR-AUDIO-READY @ SAVED-SR-READY ! FALSE SR-AUDIO-READY !
  S" preserved ROM directory" ROM-DIR!
  ['] APP-CONFIGURE CATCH -4660 S" unsupported configure rejected" CHECK
  MODEL-ID @ MODEL-PC8001 S" rejected configure preserves selected model" CHECK
@@ -142,9 +144,33 @@ CREATE TEST-PATH 8192 ALLOT VARIABLE TEST-PATH#
  MODEL-MODE @ MODE-N S" rejected run preserves selected mode" CHECK
  DISK-CONNECTED @ TRUE S" rejected run preserves disk connection" CHECK
  FALSE DISK-CONNECTED !
+ SAVED-SR-READY @ SR-AUDIO-READY !
+ SR-AUDIO-READY @ IF
+  FRESH-APP S" --model" ARG+ S" 8001mk2sr" ARG+ APP-PARSE
+  ['] APP-SELECT-MODEL CATCH 0 S" native-capable SR selection accepted" CHECK
+  MODEL-ID @ MODEL-SR S" native-capable SR selected" CHECK
+ THEN
  S" roms/system" ROM-DIR!
  MODEL-PC8001 MODE-N MODEL! ;
-TEST-DEFAULTS TEST-OPTIONS TEST-INVALID TEST-PATHS TEST-RECORD-OPTION TEST-MODELS
+VARIABLE RESTORE-CALLS VARIABLE CLOSE-CALLS
+: COUNT-RESTORE ( -- ) 1 RESTORE-CALLS +! ;
+: COUNT-CLOSE ( -- ) 1 CLOSE-CALLS +! ;
+: TEST-AUDIO-LIFECYCLE { | restore-xt close-xt -- }
+ ACTION-OF MODEL-AUDIO-RESTORE TO restore-xt
+ ['] COUNT-RESTORE IS MODEL-AUDIO-RESTORE 0 RESTORE-CALLS !
+ FRESH-APP S" --app-version" ARG+ ['] APP-SOURCE-MAIN CATCH
+ restore-xt IS MODEL-AUDIO-RESTORE
+ 0 S" source entry succeeds without opening audio" CHECK
+ RESTORE-CALLS @ 1 S" source entry restores model audio exactly once" CHECK
+ ACTION-OF MODEL-AUDIO-CLOSE TO close-xt
+ ['] COUNT-CLOSE IS MODEL-AUDIO-CLOSE 0 CLOSE-CALLS !
+ FRESH-APP TRUE APP-NO-DISK !
+ S" .work/no-such-rom-directory" APP-ROM-DIR APP-ROM-DIR# APP-STORE
+ ['] APP-RUN CATCH close-xt IS MODEL-AUDIO-CLOSE
+ 0<> TRUE S" failed startup reports error" CHECK
+ CLOSE-CALLS @ 1 S" failed startup closes model audio exactly once" CHECK
+ S" roms/system" ROM-DIR! ;
+TEST-DEFAULTS TEST-OPTIONS TEST-INVALID TEST-PATHS TEST-RECORD-OPTION TEST-MODELS TEST-AUDIO-LIFECYCLE
 DEPTH 0 S" application parser stack balanced" CHECK
 : FINISH-APP ( -- ) CHECKS @ . ." app checks, " FAILURES @ . ." failures" CR FAILURES @ IF -4599 THROW THEN ;
 FINISH-APP BYE

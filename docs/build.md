@@ -10,6 +10,10 @@ PC8001emuでも実証明書による署名・タイムスタンプ・署名後�
 
 ## 必要なもの
 
+SR対応の保存アプリには、YM2203/ymfm音源APIを有効にしたSigmaが必要です。
+今回のソース起動とSAVESYS起動の確認にはSigma 0.15.7を使用しました。
+初代・mkIIの起動条件と、署名付きSAVESYSに必要な従来の条件は変わりません。
+
 - PowerShell 7。
 - Windows x64 版 Sigma。署名ビルドは0.15.3以降。署名ビルド確認には0.15.3を使用しました。`sigma.exe` の隣の `SDL3.dll` と `SDL3-LICENSE.txt`、配布元の MIT `LICENSE` と `THIRD_PARTY_NOTICES.md` も必要です。
 - インストーラーには Inno Setup 6 の `ISCC.exe`。

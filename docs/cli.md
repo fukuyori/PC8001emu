@@ -16,6 +16,8 @@ PC8001emu は Forth Sigma のソース起動と、SAVESYS で保存した実行�
 
 `--help` と `--app-version` は ROM の読み込みやウィンドウ作成を行いません。Sigma 0.15.2 は単独の `--version` をホスト側で処理するため、アプリのバージョンには `--app-version` を使用してください。
 
+SRはYM2203/ymfm音源APIを有効にしたSigmaを使用します。`--no-audio`と`--headless`は音声デバイスへの出力を止める指定で、音源チップの時刻・状態・割り込みの処理は継続します。音源APIがないSigmaではSRを選択した時点で案内を表示し、初代とmkIIは従来どおり使用できます。
+
 | オプション | 内容・既定値 |
 | --- | --- |
 | `--help` | ヘルプを表示 |
@@ -24,7 +26,7 @@ PC8001emu は Forth Sigma のソース起動と、SAVESYS で保存した実行�
 | `--frames N` | N フレームで終了。1〜10000000。通常の画面起動では省略すると継続実行 |
 | `--rom-dir DIR` | BASIC・フォント・ディスク装置 ROM のディレクトリ |
 | `--basic 101\|102\|110` | N-BASIC の版。既定は 110 |
-| `--model 8001\|8001mk2\|8001mk2sr` | 本体種別。既定は8001。SRは構成準備段階のため通常起動を拒否 |
+| `--model 8001\|8001mk2\|8001mk2sr` | 本体種別。既定は8001。SRにはYM2203/ymfm音源機能を有効にしたSigmaが必要 |
 | `--mode n\|n80\|n80sr` | BASICモード。省略時は初代=n、mkII=n80、SR=n80sr |
 | `--expansion none\|8011\|8012` | 拡張 RAM なし、PC-8011 32 KiB、PC-8012 128 KiB。既定は none |
 | `--tape FILE` | CMT・T88・PCM WAV を読み込む |
@@ -74,6 +76,13 @@ mkIIは`--expansion none`で内蔵64 KiB、`8012`で内蔵バンク0に増設バ
 機種・モードの既定値、組合せ、引数順序、起動拒否時の設定保持も引数試験に含めています。
 
 `APP-MAIN ( -- )` は SAVESYS 用のエントリーポイントです。定義の読み込みだけでは ROM や媒体を開きません。`pc8001.fs` の読み込み前に `TRUE CONSTANT NO-APP-START` を定義すると自動起動を抑制できます。ビルド側は `APP-MAIN` を `APP-ENTRY!` へ登録します。
+
+アプリの入口は`MODEL-AUDIO-RESTORE`を1回呼び、保存画像に残った音源ハンドルを置き換えます。
+通常の本体リセットで音源を生成し、正常終了と起動途中のエラーでは`MODEL-AUDIO-CLOSE`で破棄します。
+復元時に保存された数値をそのまま破棄へ渡すことはしません。
+
+`tests/sr-audio-image.fs`はライブハンドルを持つ辞書を`.work`へ保存し、復元・再生成・10フレーム実行・破棄を検査します。
+配布スクリプトの`src/*.fs`許可により、SR音源接続ソースも配布対象になります。ROMはコピー対象に含めません。
 
 ```powershell
 & D:\home\source\zig\forthz\dist\release\bin\sigma.exe tests/app.fs

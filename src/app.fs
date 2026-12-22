@@ -155,7 +155,7 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
   APP-OPTION 0= IF BAD-APP-OPTION THROW THEN
  REPEAT 2DROP APP-VALIDATE ;
 : APP-USAGE ( -- )
- ." PC8001emu - PC-8001 / PC-8001mkII / PC-80S31 / PCG-8100" CR
+ ." PC8001emu - PC-8001 / PC-8001mkII / PC-8001mkIISR / PC-80S31 / PCG-8100" CR
  ." Usage: PC8001emu.exe [options]" CR
  ."        sigma pc8001.fs [options]" CR
  ." --help                 Show this help (no ROMs required)" CR
@@ -165,11 +165,11 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  ." --rom-dir DIR          BASIC/font/device ROM folder (default app-folder/roms/system)" CR
  ." --basic 101|102|110     N-BASIC version (default 110)" CR
  ." --model 8001|8001mk2|8001mk2sr  Machine (default 8001)" CR
+ ." SR requires Sigma with YM2203/ymfm audio support." CR
  ." --mode n|n80|n80sr      BASIC mode (default: n, n80, n80sr by machine)" CR
- ."                        SR configuration only; execution is not enabled yet." CR
  ."                        --basic applies only to model 8001." CR
  ." --expansion none|8011|8012  RAM expansion: none, 32 KiB, or 128 KiB" CR
- ."                        mkII: 8011 unavailable; 8012 adds banks 1..3 to internal bank 0." CR
+ ."                        mkII/SR: 8011 unavailable; 8012 adds banks 1..3 to internal bank 0." CR
  ." --tape FILE            Load CMT, T88, or PCM WAV (manual CLOAD or MON L)" CR
  ." --record FILE          Record T88 (.t88) or raw CMT; replaces file; no WAV output" CR
  ." --tape-baud 600|1200    CMT/WAV decode baud (default 600)" CR
@@ -224,10 +224,11 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  2 0 DO DRIVE-DIRTY I CELLS + @ IF ." Drive " I . ." has unsaved in-memory changes." CR THEN I D88-EJECT LOOP DISK-OFF ;
 : APP-RUN ( -- )
  APP-SELECT-MODEL
- ['] APP-BODY CATCH ['] TAPE-CLOSE KEEP-FIRST ['] TAPE-EJECT KEEP-FIRST ['] APP-EJECT-DISKS KEEP-FIRST THROW ;
+ ['] APP-BODY CATCH ['] TAPE-CLOSE KEEP-FIRST ['] TAPE-EJECT KEEP-FIRST ['] APP-EJECT-DISKS KEEP-FIRST
+ ['] MODEL-AUDIO-CLOSE KEEP-FIRST THROW ;
 : APP-ERROR ( error -- )
  DUP -4660 = IF
-  DROP ." PC8001emu: the selected machine is being prepared; execution is not enabled yet." CR EXIT THEN
+  DROP ." PC8001emu: SR requires Sigma with YM2203/ymfm audio support; use a compatible Sigma executable." CR EXIT THEN
  ." PC8001emu: " DUP -4614 = IF ." WAV recording is unsupported; use a .t88 or .cmt output path." CR DROP EXIT THEN
  DUP BAD-APP-OPTION = IF
   ." invalid option or value near " APP-BAD-ARG APP-BAD-ARG# @ TYPE ." . Use --help." CR
@@ -239,7 +240,7 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  APP-VERSION-ONLY @ IF ." PC8001emu " APP-VERSION APP-VERSION# @ TYPE CR EXIT THEN APP-RUN ;
 : APP-CHECKED ( -- ) ['] APP-COMMAND CATCH ?DUP IF DUP APP-ERROR THROW THEN ;
 : APP-MAIN ( -- )
- 0 ARG APP-EXECUTABLE-ROOT APP-CHECKED ;
+ MODEL-AUDIO-RESTORE 0 ARG APP-EXECUTABLE-ROOT APP-CHECKED ;
 : APP-SOURCE-MAIN ( -- )
- APP-SOURCE-ROOT APP-SOURCE-ROOT# @ APP-ROOT APP-ROOT# APP-STORE APP-CHECKED ;
+ MODEL-AUDIO-RESTORE APP-SOURCE-ROOT APP-SOURCE-ROOT# @ APP-ROOT APP-ROOT# APP-STORE APP-CHECKED ;
 PREVIOUS PREVIOUS DEFINITIONS

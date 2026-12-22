@@ -10,7 +10,7 @@ $sigma = (Get-Command $SigmaPath -CommandType Application -ErrorAction Stop).Sou
 $tests = @('cpu', 'core', 'model', 'video', 'video-mask', 'mk2', 'mk2-video', 'mk2-expansion', 'mk2-dma', 'keyboard', 'sound', 'sr-opn', 'sr-opn-equivalence', 'tape', 'tape-rom', 'wav', 'wav-rom', 'expansion', 'disk', 'disk-menu', 'wait', 'rtc', 'dma', 'host', 'integration', 'app')
 $tests += @('sr-memory', 'sr-alu', 'sr-board', 'sr-video', 'sr-video-oracle', 'sr-irq')
 if ($NativeOpn) {
-    $tests += @('sr-opn-native', 'sr-opn-native-fifo', 'sr-opn-native-boundaries', 'sr-opn-native-compare')
+    $tests += @('sr-opn-native', 'sr-opn-native-fifo', 'sr-opn-native-boundaries', 'sr-opn-native-compare', 'sr-audio-machine', 'sr-audio-host')
 }
 $modelRoms = @('n80v110.rom', 'font.rom', 'pc8001mk2/n80_2.rom',
     'pc8001mk2sr/n80_2sr.rom', 'pc8001mk2sr/n80_3.rom',
@@ -20,6 +20,7 @@ $missingModelRoms = @($modelRoms | Where-Object {
 })
 if ($missingModelRoms.Count -eq 0) {
     $tests += @('model-rom', 'sr-graphics-rom', 'sr-integration-rom', 'sr-transfer-rom')
+    if ($NativeOpn) { $tests += 'sr-audio-rom' }
 } else {
     Write-Host ('Model ROM loader verification requires: ' + ($missingModelRoms -join ', '))
 }
@@ -35,6 +36,7 @@ if ((Test-Path -LiteralPath (Join-Path $root 'roms/system/disk.rom')) -and
 if ($Window) { $tests += @('window', 'disk-menu-window') }
 if ($Window -and $hasMk2Roms) { $tests += 'mk2-window' }
 if ($Window -and $missingModelRoms.Count -eq 0) { $tests += 'sr-window' }
+if ($Window -and $NativeOpn -and $missingModelRoms.Count -eq 0) { $tests += 'sr-native-window' }
 Push-Location -LiteralPath $root
 try {
     New-Item -ItemType Directory -Path '.work' -Force | Out-Null
@@ -62,6 +64,10 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Native OPN image save failed' }
         & (Join-Path $root '.work/sr-opn-native-image.exe')
         if ($LASTEXITCODE -ne 0) { throw 'Native OPN image restore failed' }
+        & $sigma 'tests/sr-audio-image.fs' -e 'SAVESYS .work/sr-audio-app-image.exe BYE'
+        if ($LASTEXITCODE -ne 0) { throw 'SR audio application image save failed' }
+        & (Join-Path $root '.work/sr-audio-app-image.exe')
+        if ($LASTEXITCODE -ne 0) { throw 'SR audio application image restore failed' }
     }
 }
 finally {
