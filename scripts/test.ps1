@@ -19,7 +19,7 @@ $missingModelRoms = @($modelRoms | Where-Object {
     -not (Test-Path -LiteralPath (Join-Path $root "roms/system/$_") -PathType Leaf)
 })
 if ($missingModelRoms.Count -eq 0) {
-    $tests += @('model-rom', 'sr-graphics-rom', 'sr-integration-rom')
+    $tests += @('model-rom', 'sr-graphics-rom', 'sr-integration-rom', 'sr-transfer-rom')
 } else {
     Write-Host ('Model ROM loader verification requires: ' + ($missingModelRoms -join ', '))
 }
