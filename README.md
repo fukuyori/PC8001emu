@@ -22,7 +22,6 @@ Sigma 0.15.2および0.15.3のWindows実行ファイルで、以下を確認し�
 - 利用者配置のCacormをD88・CMT・WAVから起動し、タイトル表示とSPACEによる開始を確認（入力はキーマトリクス経由）。
 
 装置側の実ROMによるDisk BASICの起動・保存・再読込も確認しました。
-実機とのタイミング比較、実音声の聴取、
 ホスト側のキー入力は利用者の手動操作で、BASIC計算、F11メニュー、Escでの復帰、F12終了を確認済みです。
 自動入力試験はキーマトリクスを通しています。
 詳しい実装状況と確認待ち事項は [docs/status.md](docs/status.md) を参照してください。
@@ -35,14 +34,21 @@ N/N80-BASICの起動とキーマトリクス経由の計算、裏RAMと増設バ
 640×200/320×200の描画、実ROMの`CMD LINE`・`CMD PSET`を確認しました。
 実ウィンドウ180フレームでも描画181/181、PCM underrun・標本破棄0でした。
 採用モデルと対象別の結果は [mkII統合検証](docs/mk2-validation.md) を参照してください。
-媒体の読み書きはtque #3374で機種・BASICモードごとに検証します。
+Sigma 0.15.7では機種・BASICモード別の媒体読書きも検証しました。
+結果と対象は[媒体・周辺機器検証](docs/mk2-sr-media-validation.md)を参照してください。
+
+### SR音源の確認（Sigma 0.15.7）
+
+native YM2203を本体のI/O・割り込み・PCMへ接続し、実時間動作とunderrun・標本破棄0を確認しました。
+自作FM/SSG音階を利用者が聴き、現在の音量・音色・テンポと混合比を了承しました。
+[本体への音源接続](docs/sr-audio-machine.md)と[試聴結果](docs/sr-audio-audition.md)を参照してください。
 
 ## 現在の開発版を起動する
 
-PowerShell でリポジトリのルートへ移動し、Sigma のパスを指定して実行します。
+PowerShellでリポジトリのルートへ移動し、PATH上のSigmaで実行します。
 
 ```powershell
-.\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe'
+.\scripts\run.ps1
 # mkIIのN80-BASICをディスク装置なしで起動する場合
 .\scripts\run.ps1 -SigmaPath sigma --model 8001mk2 --mode n80 --no-disk
 # WAVを接続して起動する場合
@@ -103,12 +109,17 @@ PowerShell で実行します。Sigma のパスは環境に合わせて変更し
 WAVの試験データ生成にはPythonを使います。エミュレーターの実行には不要です。
 
 ```powershell
-& 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' tests/cpu.fs
-& 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' tests/core.fs
-.\scripts\test.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe'
+sigma tests/cpu.fs
+sigma tests/core.fs
+.\scripts\test.ps1
 # 実際のウィンドウ・PCM デバイスも確認する場合（180フレームで自動終了）
-.\scripts\test.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' -Window
+.\scripts\test.ps1 -Window
+# native YM2203と、手元のBASICシステムディスクを使った機種別の媒体検証
+.\scripts\test.ps1 -Window -NativeOpn -Media
 ```
+
+`-Media`は`-NativeOpn`と、[媒体検証](docs/mk2-sr-media-validation.md)に記載したROM・
+BASICシステムディスクを必要とします。自作BASICの保存先は`.work`で、元の媒体を保持します。
 
 ## ライセンス
 

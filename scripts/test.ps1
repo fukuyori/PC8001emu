@@ -1,8 +1,24 @@
+<#
+.SYNOPSIS
+Run the emulator regression tests using an installed Sigma runtime.
+.PARAMETER SigmaPath
+Sigma executable name or path. Defaults to sigma on PATH.
+.PARAMETER Window
+Include native window and PCM device tests.
+.PARAMETER NativeOpn
+Include native YM2203 integration tests. Requires a compatible Sigma runtime.
+.PARAMETER Media
+Include mkII/SR CMT, T88, WAV and Disk BASIC roundtrips using local ROMs and
+BASIC system disks. Requires NativeOpn. Writes generated media only to .work.
+.EXAMPLE
+.\scripts\test.ps1 -Window -NativeOpn -Media
+#>
 [CmdletBinding()]
 param(
     [string]$SigmaPath = 'sigma',
     [switch]$Window,
-    [switch]$NativeOpn
+    [switch]$NativeOpn,
+    [switch]$Media
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -10,7 +26,7 @@ $sigma = (Get-Command $SigmaPath -CommandType Application -ErrorAction Stop).Sou
 $tests = @('cpu', 'core', 'model', 'video', 'video-mask', 'mk2', 'mk2-video', 'mk2-expansion', 'mk2-dma', 'keyboard', 'sound', 'sr-opn', 'sr-opn-equivalence', 'tape', 'tape-rom', 'wav', 'wav-rom', 'expansion', 'disk', 'disk-menu', 'wait', 'rtc', 'dma', 'host', 'integration', 'app')
 $tests += @('sr-memory', 'sr-alu', 'sr-board', 'sr-video', 'sr-video-oracle', 'sr-irq')
 if ($NativeOpn) {
-    $tests += @('sr-opn-native', 'sr-opn-native-fifo', 'sr-opn-native-boundaries', 'sr-opn-native-compare', 'sr-audio-machine', 'sr-audio-host')
+    $tests += @('sr-opn-native', 'sr-opn-native-fifo', 'sr-opn-native-boundaries', 'sr-opn-native-compare', 'sr-audio-machine', 'sr-audio-host', 'mk2-sr-peripherals')
 }
 $modelRoms = @('n80v110.rom', 'font.rom', 'pc8001mk2/n80_2.rom',
     'pc8001mk2sr/n80_2sr.rom', 'pc8001mk2sr/n80_3.rom',
@@ -33,6 +49,23 @@ if ((Test-Path -LiteralPath (Join-Path $root 'roms/system/disk.rom')) -and
     (Test-Path -LiteralPath (Join-Path $root 'roms/system/mk2fr_disk.rom'))) {
     $tests += 'disk-rom'
 }
+if ($Media) {
+    if (-not $NativeOpn) { throw '-Media requires -NativeOpn and a Sigma runtime with native YM2203 support.' }
+    $mediaFiles = @(
+        'roms/system/disk.rom', 'roms/system/mk2fr_disk.rom',
+        'roms/games/BASIC/PC-8001/N-BASIC System Disk PC-8034-2W.d88',
+        'roms/games/BASIC/PC-8001mkII/N80-BASIC System Disk.d88',
+        'roms/games/BASIC/PC-8001mkIISR/N80SR-BASIC System Disk PC-8037SR.d88'
+    )
+    $missingMedia = @($mediaFiles | Where-Object {
+        -not (Test-Path -LiteralPath (Join-Path $root $_) -PathType Leaf)
+    })
+    if ($missingModelRoms.Count -gt 0 -or $missingMedia.Count -gt 0) {
+        throw ('Media tests require local ROMs and BASIC system disks: ' +
+            (($missingModelRoms + $missingMedia) -join ', '))
+    }
+    $tests += @('disk-basic', 'mk2-sr-tape', 'mk2-sr-wav', 'mk2-sr-disk')
+}
 if ($Window) { $tests += @('window', 'disk-menu-window') }
 if ($Window -and $hasMk2Roms) { $tests += 'mk2-window' }
 if ($Window -and $missingModelRoms.Count -eq 0) { $tests += 'sr-window' }
@@ -41,6 +74,12 @@ Push-Location -LiteralPath $root
 try {
     New-Item -ItemType Directory -Path '.work' -Force | Out-Null
     foreach ($test in $tests) {
+        if ($test -eq 'mk2-sr-wav') {
+            foreach ($configuration in @('mk2-n', 'mk2-n80', 'sr-n', 'sr-n80', 'sr-sr')) {
+                & python 'tests/generate-wav-fixtures.py' --cmt ".work/$configuration-tape.cmt" --output ".work/$configuration-tape.wav"
+                if ($LASTEXITCODE -ne 0) { throw "WAV encoding failed for $configuration" }
+            }
+        }
         if ($test -eq 'sr-video-oracle') {
             & python 'tests/generate-sr-video-fixtures.py'
             if ($LASTEXITCODE -ne 0) { throw 'SR video fixture generation failed' }
