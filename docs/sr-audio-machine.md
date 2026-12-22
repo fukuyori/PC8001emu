@@ -4,6 +4,20 @@
 SigmaのネイティブYM2203を接続した。独立アダプターの技術検証は
 [MED受入結果](sr-opn-med-validation.md)、基板の割り込み仕様は[SR割り込み検証](sr-irq-validation.md)を参照。
 
+## Sigma共通契約の確定への回答
+
+2026-12-22、[Sigma Issue #12の質問への回答](https://github.com/fukuyori/ForthSigma/issues/12#issuecomment-7944903424)で、
+PC8001emu側は次の2項目を「確定してよい」と回答した。
+
+- 同じtickではTimer A、Timer B（mode/CSM/IRQを含む）、標本生成、呼出し順のバス操作を処理する。
+  MED/tick-0修正後の既存照合を根拠に、順序変更を求めない。
+- S16LEの既定混合をYM2203は4成分の和/4、YM2608は左右それぞれFMとSSGの和/2（最後にclip16）で確定してよい。
+  通常のSR経路はPARTS32によるアプリ側混合を使い、差分RMS 39.543の比較にSigma既定S16LE混合は介在しない。
+
+補助試験`tests/ym2608-rhythm.fs`ではS16LE stereoを使用するが、混合比の変更要求はない。
+同試験はリズムROM・発音・pan・RESET等の検査で、FM/SSGの同時混合比を評価した試験としては扱わない。
+聴取了承もPARTS32によるアプリ側混合への評価として記録する。FM7emu側の回答は別に扱う。
+
 ## 起動と機種選択
 
 `pc8001.fs`は`src/all.fs`、`src/host.fs`の後に`src/sr-audio.fs`を読み込む。
