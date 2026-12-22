@@ -1,0 +1,48 @@
+\ SPDX-License-Identifier: GPL-3.0-or-later
+\ Optional interactive diagnostic. No ROM or game image is required.
+\ Run: sigma tests/manual-host-input.fs > .work/manual-host-input.log
+\ Press Space, keypad 4/6, then F12. A ten-minute timeout also closes the window.
+REQUIRE-GRAPHICS REQUIRE-EXTENSION
+ALSO GRAPHICS ALSO EXTENSION DEFINITIONS DECIMAL
+CREATE DIAG-SCANS 256 CELLS ALLOT DIAG-SCANS 256 CELLS ERASE
+CREATE DIAG-BITMAP 32 ALLOT
+VARIABLE DIAG-FOCUS VARIABLE DIAG-START VARIABLE DIAG-FINISH
+VARIABLE DIAG-EVENTS VARIABLE DIAG-EDGES VARIABLE DIAG-HELD-CHANGES
+: DIAG-NOW ( -- us ) UTIME DROP DIAG-START @ - ;
+: DIAG-POLL ( -- )
+ WINDOW-FOCUSED? DUP DIAG-FOCUS @ <> IF
+  DIAG-NOW . ." focus=" DUP . CR DUP DIAG-FOCUS ! THEN DROP
+ BEGIN INKEY DUP -1 <> WHILE
+  DUP K-F12 = IF TRUE DIAG-FINISH ! THEN
+  DIAG-NOW . ." event=" . CR 1 DIAG-EVENTS +!
+ REPEAT DROP
+ BEGIN KEY-EVENT WHILE { scan kind }
+  DIAG-NOW . ." edge scan=" scan . ." kind=" kind . CR
+  1 DIAG-EDGES +!
+  kind SC-RESYNC = IF DIAG-BITMAP KEY-RESYNC THEN
+ REPEAT
+ 256 0 DO I SCAN-HELD? DUP DIAG-SCANS I CELLS + @ <> IF
+  DIAG-NOW . ." scan=" I . ." held=" DUP . CR
+  1 DIAG-HELD-CHANGES +! DUP DIAG-SCANS I CELLS + !
+ THEN DROP LOOP ;
+: DIAG-MAIN ( -- )
+ 640 400 GFX-INIT DISPLAY-WINDOW 960 600 WINDOW-SIZE
+ TRUE WINDOW-KEEP-OPEN CLS 2 TEXT-SCALE
+ S" INPUT DIAGNOSTIC" 20 30 TEXT
+ S" Press SPACE, keypad 4, keypad 6." 20 90 TEXT
+ S" Hold each for about one second." 20 130 TEXT
+ S" Press F12 to finish and save log." 20 190 TEXT
+ S" Auto-close: 10 minutes." 20 250 TEXT SHOW
+ UTIME DROP DIAG-START !
+ ." scan available=" SCAN-INPUT? . CR
+ ." supported(space/kp4/kp6)="
+ 44 SCAN-SUPPORTED? . 92 SCAN-SUPPORTED? . 94 SCAN-SUPPORTED? . CR
+ DIAG-BITMAP KEY-RESYNC
+ ." manual host input diagnostic ready" CR
+ BEGIN DIAG-POLL SHOW 1 MS
+  DIAG-FINISH @ DIAG-NOW 600000000 >= OR UNTIL
+ ." total events=" DIAG-EVENTS @ . CR
+ ." total edges=" DIAG-EDGES @ . CR
+ ." held changes=" DIAG-HELD-CHANGES @ . CR
+ FALSE WINDOW-KEEP-OPEN WINDOW-CLOSE ;
+DIAG-MAIN BYE

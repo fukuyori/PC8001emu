@@ -1,5 +1,42 @@
 # PC8001emu 引き継ぎ
 
+## 選定2作品の実キー・実音声確認完了（2026-12-22、#3522/#3374）
+
+Marioはレモンが開始/左右移動/ジャンプ/音を操作・確認し、「問題無し」と回答。
+14500frame、PCM11328720、非ゼロ640881、peak1500、underrun0/drop0、終了0/stderr空。
+scan44/92/94の入力を記録。最終画像はPHASE 02、スコア000600。
+`.work/mario-manual-session.log`と`mario-manual-final.png`を確認済み。
+Mappyもレモンが開始/左右移動/動作/音を確認し、「問題無し」と回答。
+5715frame、PCM4467986、非ゼロ3548990、peak2134、underrun0/drop0、終了0/stderr空。
+scan44/92/94記録。最終画像ROUND01/GAME OVER/score1350。
+スクリプト`.work/mappy-manual-session.fs`、結果`.work/mappy-manual-session.log`、
+終了画像`.work/mappy-manual-final.png`を確認済み。
+両方のPCM統計はタイトルを含む実行全体。元媒体3件のSHA-256は最終確認でも一致。
+#3522と親#3374を完了し、次は#3375（アプリ・文書・配布手順の統合）。
+利用者の追加指示で、入力診断と検証文書をコミット・プッシュする。本体コード変更なし。
+Git反映後のコミットとremote一致の記録はtque #3522/#3374を参照。タグ・リリースは作成しない。
+以下の未完了・確認待ちの記述は、この完了までの経緯。
+
+## 実ウィンドウの再試行（2026-12-22、#3522/#3525）
+
+追加の入力API単独診断で、Computer UseのSpace/KP4/KP6はINKEYへ32/52/54として到達し、
+フォーカスもtrue。一方、SCAN入力と対象キーの対応はtrueなのに、KEY-EVENT履歴0件、
+SCAN-HELD?変化0件。F9の対照もINKEY274のみ。ゲームなしで再現し、観測間隔だけでは説明できない。
+`.work/host-input-diagnostic.log`、`host-input-edges.log`へ保存。両試行終了0。
+`tests/manual-host-input.fs`で実キー対照を用意した。Space/KP4/KP6を各1秒→F12で終了。
+ログは`.work/manual-host-input.log`。実キーは3キーすべてで押下・解放と状態変化が成功。
+文字イベント18件、履歴7件、状態変化7件（F12の終了用押下を含む）。終了0/stderr空。
+自動送信だけ物理キー履歴が生じない差を特定した。本体コードは変更していない。
+続けて`.work/mario-manual-session.fs`で実ゲームの手動確認を準備する。
+
+2作品の描画ウィンドウ取得とキー送信が成功し、Computer Useアクセス拒否は解消。#3525を完了した。
+ただしSpace/KP4/KP6を送信してもタイトルからの開始は確認できず、HID監査は両方とも空。
+#3522は未完了。入力APIの切り分け後、実ゲームの実キー操作を確認する。
+両方3600frame/PCM受理2816256/underrun0/drop0/終了0。
+Marioは非ゼロ588011/peak1500、Mappyは全標本0（発音成功には含めない）。
+元媒体3件のSHA前後一致。詳細は[再試行記録](docs/selected-games-validation.md#computer-useの再試行2026-12-22)。
+今回のコミット・プッシュは行っていない。
+
 ## 選定2作品の機能試験（2026-12-22、#3519〜#3522）
 
 Mario Bros. Specialは15項目、Mappyは32項目成功。Space開始、テンキー4/6の移動、

@@ -1,5 +1,22 @@
 # 実装・検証状況
 
+2026-12-22実キー確認: Marioの開始・左右移動・ジャンプ・音についてレモンから「問題無し」。
+14500frame、underrun0/drop0、scan44/92/94入力、終了0。最終画像はPHASE 02。
+Mappyも開始・左右移動・動作・音について「問題無し」。5715frame、underrun0/drop0、
+scan44/92/94入力、終了0。両作品の確認を終え、#3522/#3374を完了した。
+元媒体3件の最終SHA-256も一致。以下の確認待ちは経緯の記録。
+
+2026-12-22入力診断: ゲームなしでもComputer UseのキーはINKEYだけに届き、
+KEY-EVENT履歴とSCAN-HELD?変化は0。フォーカスとスキャンAPIの利用可否はtrue。
+実キー対照用の`tests/manual-host-input.fs`を追加。レモンの実キー操作ではSpace/KP4/KP6の
+押下・解放と状態変化がすべて成功した。自動送信だけ物理キー履歴が生じない差を確認。
+実ゲームでの実キー操作は上段のとおり、両作品で完了した。
+
+2026-12-22再試行: 2作品のComputer Useアクセス拒否は解消し、#3525を完了。
+キー送信後もゲーム開始を確認できず、HID監査は空のため#3522は未完了。
+両作品3600frame/underrun0/drop0。Marioは非ゼロPCM、Mappyのタイトル区間は全標本0。
+詳細は[再試行記録](selected-games-validation.md#computer-useの再試行2026-12-22)。
+
 2026-12-22追記: 選定したMario Bros. Specialは15項目、Mappyは32項目の機能試験が成功。
 初期区間の開始・注入キーによる操作・継続・PCMを検査した。[選定ソフト検証](selected-games-validation.md)を参照。
 実OSキーの検査はComputer UseのFORTH Sigmaアクセス拒否で停止し、#3525でアクセス有効化後に再開する。
