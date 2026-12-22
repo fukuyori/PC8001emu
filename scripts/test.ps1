@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $sigma = (Get-Command $SigmaPath -CommandType Application -ErrorAction Stop).Source
 $tests = @('cpu', 'core', 'model', 'video', 'video-mask', 'mk2', 'mk2-video', 'mk2-expansion', 'mk2-dma', 'keyboard', 'sound', 'sr-opn', 'sr-opn-equivalence', 'tape', 'tape-rom', 'wav', 'wav-rom', 'expansion', 'disk', 'disk-menu', 'wait', 'rtc', 'dma', 'host', 'integration', 'app')
-$tests += @('sr-memory', 'sr-alu', 'sr-board', 'sr-video', 'sr-video-oracle')
+$tests += @('sr-memory', 'sr-alu', 'sr-board', 'sr-video', 'sr-video-oracle', 'sr-irq')
 if ($NativeOpn) {
     $tests += @('sr-opn-native', 'sr-opn-native-fifo', 'sr-opn-native-boundaries', 'sr-opn-native-compare')
 }
@@ -19,7 +19,7 @@ $missingModelRoms = @($modelRoms | Where-Object {
     -not (Test-Path -LiteralPath (Join-Path $root "roms/system/$_") -PathType Leaf)
 })
 if ($missingModelRoms.Count -eq 0) {
-    $tests += @('model-rom', 'sr-graphics-rom')
+    $tests += @('model-rom', 'sr-graphics-rom', 'sr-integration-rom')
 } else {
     Write-Host ('Model ROM loader verification requires: ' + ($missingModelRoms -join ', '))
 }

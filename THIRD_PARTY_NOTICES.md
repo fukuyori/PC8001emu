@@ -9,6 +9,8 @@
 The bus is unmodified. The CPU has a local `MEMORY-WAIT-XT` extension for
 M1/read/write cycles and repeated HALT fetches; it defaults to zero wait.
 It also supports the IM0 NOP interrupt acknowledge used by PC-80S31.
+The local `INT-ACKNOWLEDGE` hook lets the selected board supply an IM2 vector
+and consume an interrupt request; its default is a no-op.
 The test include path is changed and regression cases are extended.
 Details: [docs/wait.md](docs/wait.md), [docs/disk-rom.md](docs/disk-rom.md).
 Copyright (c) 2026 fukuyori. MIT license: [vendor/sigma/LICENSE](vendor/sigma/LICENSE).

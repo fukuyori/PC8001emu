@@ -158,6 +158,8 @@ TEXT: SZP ( byte -- flags ) SZP-FLAGS + C@
 VARIABLE RUN-LIMIT VARIABLE STOP-AT
 VARIABLE INT-FROM VARIABLE INT-UNTIL VARIABLE NMI-AT
 VARIABLE BUS-BYTE \ what the CPU reads from the data bus when it takes an interrupt; 255 on most machines
+\ Local extension: the selected board may supply the vector and consume its request.
+DEFER INT-ACKNOWLEDGE ' NOOP IS INT-ACKNOWLEDGE
 : EVENT-AT ( -- cycle ) RUN-LIMIT @ NMI-AT @ MIN IFF1 @ IF INT-FROM @ MIN THEN ;
 : STOP-UPDATE ( -- ) HALTED @ IF 0 ELSE EVENT-AT THEN STOP-AT ! ;
 : INT-SET ( from until -- ) INT-UNTIL ! INT-FROM ! STOP-UPDATE ;
@@ -168,6 +170,7 @@ VARIABLE BUS-BYTE \ what the CPU reads from the data bus when it takes an interr
  0 HALTED ! R.PC @ PUSH16 DUP R.PC ! R.WZ ! ;
 : TAKE-INT ( -- )
  P-AT @ R.R @ = IF R.F @ 251 AND R.F ! THEN \ just after LD A,I or LD A,R, P/V reads as 0
+ INT-ACKNOWLEDGE
  1 R.R +! 0 IFF1 ! 0 IFF2 !
  \ IM 0 NOP: 4 T-states plus the two automatic acknowledge waits. Unlike RST,
  \ it neither pushes PC nor jumps. PC-80S31 supplies $00 on the acknowledge bus.

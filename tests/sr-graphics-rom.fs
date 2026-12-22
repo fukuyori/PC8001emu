@@ -6,7 +6,7 @@ CREATE TEXT-ROW 80 ALLOT
 VARIABLE PORT-WRITES
 : TRACE-OUT { value port -- }
  port $30 $36 WITHIN port $53 $60 WITHIN OR port $71 = OR IF 1 PORT-WRITES +! THEN
- value port SR-PORT! ;
+ value port SR-IRQ-PORT! ;
 : SCREEN-HAS? { a n -- flag }
  ROWS 0 DO
   CRT-WIDTH 0 DO VRAM J STRIDE * + I + VIDEO-MEMORY@ TEXT-ROW I + C! LOOP
