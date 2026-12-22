@@ -45,10 +45,16 @@ Source: "{#ReleaseDirectory}\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: i
 Source: "{#ReleaseDirectory}\src\*.fs"; DestDir: "{app}\src"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\vendor\sigma\*.fs"; DestDir: "{app}\vendor\sigma"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\vendor\sigma\LICENSE"; DestDir: "{app}\vendor\sigma"; Flags: ignoreversion
+Source: "{#ReleaseDirectory}\vendor\ym2203\*.fs"; DestDir: "{app}\vendor\ym2203"; Flags: ignoreversion
+Source: "{#ReleaseDirectory}\vendor\ym2203\README.md"; DestDir: "{app}\vendor\ym2203"; Flags: ignoreversion
+Source: "{#ReleaseDirectory}\vendor\ym2203\LICENSE-MIT.txt"; DestDir: "{app}\vendor\ym2203"; Flags: ignoreversion
+Source: "{#ReleaseDirectory}\vendor\ym2203\LICENSE-BSD-3-Clause.txt"; DestDir: "{app}\vendor\ym2203"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\tests\*.fs"; DestDir: "{app}\tests"; Flags: ignoreversion
-Source: "{#ReleaseDirectory}\tests\generate-wav-fixtures.py"; DestDir: "{app}\tests"; Flags: ignoreversion
+Source: "{#ReleaseDirectory}\tests\*.py"; DestDir: "{app}\tests"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\scripts\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "{#ReleaseDirectory}\scripts\*.fs"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\docs\*.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "{#ReleaseDirectory}\docs\patches\*.patch"; DestDir: "{app}\docs\patches"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\installer\*.iss"; DestDir: "{app}\installer"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\include\*.fs"; DestDir: "{app}\include"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#ReleaseDirectory}\licenses\sigma\LICENSE"; DestDir: "{app}\licenses\sigma"; Flags: ignoreversion

@@ -4,7 +4,7 @@ PC8001emu は Forth Sigma のソース起動と、SAVESYS で保存した実行�
 
 ```powershell
 # ソース起動。Sigma の実行ファイルを指定する場合
-.\scripts\run.ps1 -SigmaPath D:\home\source\zig\forthz\dist\release\bin\sigma.exe --help
+.\scripts\run.ps1 -SigmaPath sigma --help
 .\scripts\run.ps1 --basic 110 --expansion 8012
 
 # SAVESYS で作成した実行ファイル
@@ -68,11 +68,16 @@ F11メニューのファイル名入力はUTF-8文字入力を使用し、PC-800
 
 ## エントリーポイントと検証
 
+2026-12-22の統合検査では、機種・モードを含むCLIの96項目が成功し、配布したソース版と
+単独版の実際の`--help`も全文一致した。[配布統合の検証](mk2-sr-distribution-validation.md)を参照。
+末尾の59項目などの記述は初代対応時点の検証記録。
+
 初代は`n`、mkIIは`n`または`n80`、SRは3モードを指定できます。
 `--model`と`--mode`の順序は問いません。`--basic`を明示する場合は初代だけが対象です。
-SRの`--help`と`--app-version`は使えますが、通常起動は専用エラーで停止します。
+SRの通常起動にはYM2203/ymfm音源APIを備えたSigmaが必要です。対応runtimeでは3モードとも起動できます。
+`--help`と`--app-version`は音源チップを生成せず、ROMなしで使用できます。
 mkIIは`--expansion none`で内蔵64 KiB、`8012`で内蔵バンク0に増設バンク1〜3を加えます。
-`8011`は初代用の外付け装置であり、mkIIには指定できません。
+`8011`は初代用の外付け装置であり、mkII/SRには指定できません。
 機種・モードの既定値、組合せ、引数順序、起動拒否時の設定保持も引数試験に含めています。
 
 `APP-MAIN ( -- )` は SAVESYS 用のエントリーポイントです。定義の読み込みだけでは ROM や媒体を開きません。`pc8001.fs` の読み込み前に `TRUE CONSTANT NO-APP-START` を定義すると自動起動を抑制できます。ビルド側は `APP-MAIN` を `APP-ENTRY!` へ登録します。
@@ -85,8 +90,8 @@ mkIIは`--expansion none`で内蔵64 KiB、`8012`で内蔵バンク0に増設バ
 配布スクリプトの`src/*.fs`許可により、SR音源接続ソースも配布対象になります。ROMはコピー対象に含めません。
 
 ```powershell
-& D:\home\source\zig\forthz\dist\release\bin\sigma.exe tests/app.fs
-& D:\home\source\zig\forthz\dist\release\bin\sigma.exe pc8001.fs --headless --frames 3 --no-disk --no-audio
+& sigma tests/app.fs
+& sigma pc8001.fs --headless --frames 3 --no-disk --no-audio
 ```
 
 引数解析・既定値・不正値・引用符付き PATH 検索・空引数・長すぎる引数と PATH 要素は 59 チェックで確認しました。記録オプションの解析・既定値への復元・読み込みとの排他も含みます。SAVESYS 版で T88 記録を閉じ、既存の TAPE-LOAD で再度開けること、WAV 記録が終了コード 1 で拒否され既存ファイルが保持されることも確認しました。リポジトリ外を作業ディレクトリにしたソース起動、既定 ROM 位置での 3 フレーム実行、PowerShell ラッパーの `--help` 転送も確認済みです。SAVESYS 版では空引数の終了コード 1、長い PATH 環境での `--app-version`、明示 ROM 位置での 2 フレーム実行を確認しました。Windows の拡張子なし PATH 起動は、同じ辞書から保存した配置先表示用エントリーポイントで確認しています。これらの検証だけで、各ソフトウェアの動作や実機との完全な互換性を保証するものではありません。

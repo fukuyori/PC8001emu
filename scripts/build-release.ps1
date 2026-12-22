@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 <#
 .SYNOPSIS
 Builds a SAVESYS executable and a Sigma .fs distribution, without ROMs or media.
@@ -42,7 +43,9 @@ if (-not (Test-Path -LiteralPath $sigmaNotices -PathType Leaf)) { throw 'The Sig
 . (Join-Path $PSScriptRoot sign.ps1)
 $signing = if ($Sign) { Get-PC8001SigningContext -SignToolPath $SignToolPath } else { $null }
 
-foreach ($required in @('pc8001.fs', 'build-app.fs', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'vendor/sigma/LICENSE')) {
+foreach ($required in @('pc8001.fs', 'build-app.fs', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'vendor/sigma/LICENSE',
+    'vendor/ym2203/opn.fs', 'vendor/ym2203/README.md',
+    'vendor/ym2203/LICENSE-MIT.txt', 'vendor/ym2203/LICENSE-BSD-3-Clause.txt')) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $required) -PathType Leaf)) { throw "Missing build input: $required" }
 }
 foreach ($required in @('SDL3.dll', 'SDL3-LICENSE.txt')) {
@@ -81,12 +84,17 @@ try {
     $sourceGroups = @(
         @{ Directory = 'src'; Filter = '*.fs' },
         @{ Directory = 'vendor/sigma'; Filter = '*.fs' },
+        @{ Directory = 'vendor/ym2203'; Filter = '*.fs' },
+        @{ Directory = 'vendor/ym2203'; Filter = 'README.md' },
+        @{ Directory = 'vendor/ym2203'; Filter = 'LICENSE-MIT.txt' },
+        @{ Directory = 'vendor/ym2203'; Filter = 'LICENSE-BSD-3-Clause.txt' },
         @{ Directory = 'tests'; Filter = '*.fs' },
-        @{ Directory = 'tests'; Filter = 'generate-wav-fixtures.py' },
-        @{ Directory = 'tests'; Filter = 'generate-sr-video-fixtures.py' },
+        @{ Directory = 'tests'; Filter = '*.py' },
         @{ Directory = 'scripts'; Filter = '*.ps1' },
+        @{ Directory = 'scripts'; Filter = '*.fs' },
         @{ Directory = 'installer'; Filter = '*.iss' },
-        @{ Directory = 'docs'; Filter = '*.md' }
+        @{ Directory = 'docs'; Filter = '*.md' },
+        @{ Directory = 'docs/patches'; Filter = '*.patch' }
     )
     foreach ($group in $sourceGroups) {
         $sourceDirectory = Join-Path $root $group.Directory

@@ -102,6 +102,16 @@ fukuyori). Its SSG mixing arithmetic derives from ymfm under BSD-3-Clause;
 the BSD notice is retained in the adapter. The adapter is identified as
 `MIT AND BSD-3-Clause` and uses the complete license texts listed above.
 
+## Native YM2203 adapter and runtime
+
+`src/sr-opn-native.fs` is the MIT-licensed adapter to Sigma's native ymfm API;
+the complete MIT text is included in
+`vendor/ym2203/LICENSE-MIT.txt`. The machine connection in `src/sr-audio.fs`
+is GPL-3.0-or-later. The native ymfm code is linked into the supplied Sigma
+runtime, rather than copied into this Forth adapter. Sigma's accompanying
+`THIRD_PARTY_NOTICES.md`, including Aaron Giles's full BSD-3-Clause notice,
+is retained in the distribution at `licenses/sigma/THIRD_PARTY_NOTICES.md`.
+
 ## ROM and media images
 
 ROMs and user-supplied tape/disk software are not covered by the above licenses.

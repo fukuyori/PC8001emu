@@ -43,6 +43,17 @@ native YM2203を本体のI/O・割り込み・PCMへ接続し、実時間動作�
 自作FM/SSG音階を利用者が聴き、現在の音量・音色・テンポと混合比を了承しました。
 [本体への音源接続](docs/sr-audio-machine.md)と[試聴結果](docs/sr-audio-audition.md)を参照してください。
 
+SRのN/N80/N80SR起動、4画面モード、かなCG、描画優先順位、割り込み、GET@/PUT@を検証済みです。
+初代・mkII/SRの対象モードで媒体読書きと周辺機器を検証しました。
+選定したmkIIのMario Bros. SpecialとSRのMappyは、実キーによる開始・移動と音を利用者が確認し、
+両作品ともPCM underrun・標本破棄0でした。範囲は[選定ソフト検証](docs/selected-games-validation.md)を参照してください。
+
+| 機種 | 使用できるBASICモード | 省略時 |
+|---|---|---|
+| `8001` | `n` | `n` |
+| `8001mk2` | `n`, `n80` | `n80` |
+| `8001mk2sr` | `n`, `n80`, `n80sr` | `n80sr` |
+
 ## 現在の開発版を起動する
 
 PowerShellでリポジトリのルートへ移動し、PATH上のSigmaで実行します。
@@ -51,10 +62,12 @@ PowerShellでリポジトリのルートへ移動し、PATH上のSigmaで実行�
 .\scripts\run.ps1
 # mkIIのN80-BASICをディスク装置なしで起動する場合
 .\scripts\run.ps1 -SigmaPath sigma --model 8001mk2 --mode n80 --no-disk
+# SRのN80SR-BASICを起動する場合（音源機能付きSigma）
+.\scripts\run.ps1 -SigmaPath sigma --model 8001mk2sr --mode n80sr --no-disk
 # WAVを接続して起動する場合
-.\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' --tape 'roms/tape/example.wav'
+.\scripts\run.ps1 -SigmaPath sigma --tape 'roms/tape/example.wav'
 # CMT/T88に録音する場合（BASICでCSAVEを実行し、F12で終了）
-.\scripts\run.ps1 -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' --record 'roms/tape/new.t88'
+.\scripts\run.ps1 -SigmaPath sigma --record 'roms/tape/new.t88'
 ```
 
 オプションは [CLIの説明](docs/cli.md)、SAVESYSによる単独版とInno Setupの作成は
@@ -65,6 +78,8 @@ PowerShellでリポジトリのルートへ移動し、PATH上のSigmaで実行�
 F1〜F5 は PC-8001 のファンクションキー、Esc は PC-8001 の ESC として使います。
 通常キー・修飾キー・記号・テンキーの対応は[キーマップ](docs/keyboard.md)を参照してください。
 物理キー位置による固定割り当てで、完全なJIS配列対応ではありません。JISの`¥`・`ろ`は未割当です。
+ゲームのテンキー操作には数字列ではなくテンキーを使用します。機種・BASICモードは起動引数で選び、
+F10は選択中の構成をリセットします。F6/F7はPCGの操作で、SRのFM音源の有効・無効は切り替えません。
 ホストの操作は次のとおりです。
 
 | キー | 操作 |
@@ -124,6 +139,9 @@ sigma tests/core.fs
 BASICシステムディスクを必要とします。自作BASICの保存先は`.work`で、元の媒体を保持します。
 `-Games`は[選定ソフト検証](docs/selected-games-validation.md)の私有媒体を必要とします。
 機能試験と実OSキー入力の検査範囲は同文書に記録しています。
+
+生成した配布フォルダーは `scripts/test-release.ps1` でソース・全文ライセンスと起動を検証できます。
+手順と結果の区別は[ビルド手順](docs/build.md)と[配布統合の検証](docs/mk2-sr-distribution-validation.md)を参照してください。
 
 ## ライセンス
 

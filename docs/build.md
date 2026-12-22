@@ -23,7 +23,7 @@ SR対応の保存アプリには、YM2203/ymfm音源APIを有効にしたSigma�
 
 ```powershell
 .\scripts\build-release.ps1 `
-  -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' `
+  -SigmaPath sigma `
   -OutputDirectory 'dist\release-0.1.0' `
   -Sign -Smoke
 ```
@@ -32,7 +32,11 @@ SR対応の保存アプリには、YM2203/ymfm音源APIを有効にしたSigma�
 
 `-Smoke` は、別の作業ディレクトリから単独実行ファイルの `--help` と `--app-version`、配布フォルダーから Sigma のソース起動の `--help` を確認します。ROM を要求せず、ウィンドウも開きません。
 
-配布フォルダーには `PC8001emu.exe`、`sigma.exe`、SDL3、`pc8001.fs`、Forth のソース、テスト用ソース、ビルドスクリプト、利用手順、各ライセンスを入れます。WAV のテスト用 Python スクリプトも含めますが、エミュレーターの実行時には Python を使いません。
+配布フォルダーには `PC8001emu.exe`、`sigma.exe`、SDL3、`pc8001.fs`、Forth のソース、テスト用ソース、ビルドスクリプト、利用手順、各ライセンスを入れます。
+`vendor/ym2203`の16個のForthソース・出典README・MIT/BSD-3-Clause全文も保持します。
+`scripts/*.fs`の音源試聴・性能測定例と、`tests/*.py`のWAV/描画試験用生成器・波形レポートを含めますが、
+エミュレーターの実行時にはPythonを使いません。Inno Setupも同じ拡張子・ファイルの許可リストを使います。
+署名の経緯を説明する文書が参照する`docs/patches/*.patch`も保持します。適用は行いません。
 
 ```powershell
 # 単独版のアプリの版番号
@@ -50,7 +54,7 @@ Sigma 0.15.2 は、保存アプリに渡した単独の `--version` を先に処
 
 ```powershell
 .\scripts\build-installer.ps1 `
-  -SigmaPath 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' `
+  -SigmaPath sigma `
   -OutputDirectory 'dist\installer-0.1.0' `
   -Sign -Smoke
 ```
@@ -72,6 +76,28 @@ Sigma側では実証明書での署名後の起動と再保存・再署名も検
 Inno Setup から呼ぶ `scripts/sign.ps1` は証明書の指定を環境変数から読み、通常のログや Inno Setup の引数にその値を出しません。各ファイルの署名とタイムスタンプを確認し、ファイル名・SHA-256・検証結果だけの記録をビルド用フォルダーに残します。インストーラーの作成後、Setup と Uninstall の署名処理が呼ばれた記録も確認します。`-Sign` 時は `-Smoke` を省略しても署名後のアプリ起動確認を行います。
 
 SDL3 の DLL は元のファイルとライセンスをそのまま配布します。Sigma 自体と付属ライブラリのライセンスは `licenses/sigma` に保持します。
+音源機能付きSigmaの`THIRD_PARTY_NOTICES.md`にはnative ymfmのBSD-3-Clause全文が含まれます。
+これはForth製音源の`vendor/ym2203`に保持するライセンスと、双方を配布する理由が異なります。
+
+## 配布内容と機種別起動の検証
+
+次の検証はリポジトリ側のスクリプトから、生成した配布フォルダーに対して実行します。
+
+```powershell
+.\scripts\test-release.ps1 -ReleaseDirectory 'dist\release-0.1.0'
+# 利用者のROMを明示して6構成のソース版・単独版を検証する場合
+.\scripts\test-release.ps1 -ReleaseDirectory 'dist\release-0.1.0' `
+  -RomDirectory 'roms\system' -Window -ReportPath '.work\release-check.json'
+```
+
+ROM・媒体・作業用ディレクトリの混入、リポジトリの対象ソース・全文ライセンスとのハッシュ一致、
+native ymfmの通知、別作業ディレクトリからのhelp/versionを検査します。
+配布runtimeだけでCLIとForth/native音源のROM不要試験を実行し、依存ソースの欠落も検出します。
+`-RomDirectory`指定時は初代N、mkII N/N80、SR N/N80/N80SRを各120フレーム実行します。
+`-Window`では同じ構成を各180フレーム、実ウィンドウ・PCMでも起動します。
+ROMを配布先へコピーせず、インストーラーの実行やシステムへのインストールも行いません。
+この検査のための生成物は公開リリースではありません。
+mkII/SRの統合結果は[配布統合の検証](mk2-sr-distribution-validation.md)を参照してください。
 
 ## 検証の範囲
 
@@ -86,7 +112,7 @@ SDL3 の DLL は元のファイルとライセンスをそのまま配布しま�
 
 | 確認 | 結果 |
 |---|---|
-| 使用runtime | `D:\home\source\zig\forthz\dist\release\bin\sigma.exe`、0.15.3。ソースHEADは`1ebef4a` |
+| 使用runtime | `sigma`、0.15.3。ソースHEADは`1ebef4a` |
 | `PC8001emu.exe`と配布用`sigma.exe` | SignTool検証成功、Authenticode `Valid`、タイムスタンプあり |
 | 署名後のスモーク試験 | 別ディレクトリから単独版help/app-version、署名済みSigmaによるソース版helpが成功 |
 | 署名後の実ROM起動 | 単独版で3フレーム、195,241 Tステートで正常終了（ヘッドレス・ディスクなし） |
@@ -141,7 +167,7 @@ CLIレビュー修正後にも `build-installer.ps1 -Smoke` を実行し、`.wor
 
 ```powershell
 New-Item -ItemType Directory -Path .work -Force | Out-Null
-& 'D:\home\source\zig\forthz\dist\release\bin\sigma.exe' tests/build-smoke.fs `
+& sigma tests/build-smoke.fs `
   -e 'SAVESYS .work/build-smoke.exe BYE'
 .\.work\build-smoke.exe
 ```

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 <#
 .SYNOPSIS
 Builds an Inno Setup installer. -Sign signs the app, setup and uninstaller.
