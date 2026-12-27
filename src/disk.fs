@@ -96,18 +96,28 @@ DRIVE-HEAD-UNTIL 2 CELLS ERASE
    LOOP
   THEN
  LOOP ;
+CREATE DRIVE-PATHS 8192 ALLOT CREATE DRIVE-PATH-LENGTHS 2 CELLS ALLOT
+DRIVE-PATH-LENGTHS 2 CELLS ERASE
+: DRIVE-PATH ( drive -- a length-addr )
+ DUP 4096 * DRIVE-PATHS + SWAP CELLS DRIVE-PATH-LENGTHS + ;
+: DRIVE-NAME! { a n drive -- }
+ drive DRIVE-PATH { dest length }
+ a dest n MOVE n length ! ;
 : D88-EJECT ( drive -- )
  DUP DRIVE? { drive }
  drive IMAGE@ ?DUP IF FREE THROW THEN
  0 DRIVE-IMAGES drive CELLS + ! 0 DRIVE-SIZES drive CELLS + !
  0 DRIVE-WRITABLE drive CELLS + ! 0 DRIVE-DIRTY drive CELLS + !
  0 DRIVE-HEAD-UNTIL drive CELLS + !
+ 0 drive DRIVE-PATH NIP !
  1 DRIVE-GENERATION drive CELLS + +! ;
 : D88-MOUNT { name len drive -- }
- drive DRIVE? name len $1000000 READ-BLOB { data size }
+ drive DRIVE? len 4095 U> IF -4623 THROW THEN
+ name len $1000000 READ-BLOB { data size }
  data size ['] D88-CHECK CATCH ?DUP IF >R 2DROP data FREE DROP R> THROW THEN
  drive D88-EJECT data DRIVE-IMAGES drive CELLS + ! size DRIVE-SIZES drive CELLS + !
- data $1A + C@ 0= DRIVE-WRITABLE drive CELLS + ! ;
+ data $1A + C@ 0= DRIVE-WRITABLE drive CELLS + !
+ name len drive DRIVE-NAME! ;
 \ Publish only after a complete write and close, so a failed save preserves the target.
 CREATE D88-TEMP-NAME 4224 ALLOT VARIABLE D88-TEMP# VARIABLE D88-SAVE-SERIAL
 DEFER D88-WRITE-FILE ( data size name len -- ) ' WRITE-BLOB IS D88-WRITE-FILE
@@ -133,7 +143,7 @@ DEFER D88-RENAME-FILE ( old len new len -- error ) ' RENAME-FILE IS D88-RENAME-F
  name len drive ['] D88-PUBLISH CATCH ?DUP IF
   >R DROP 2DROP D88-TEMP-NAME D88-TEMP# @ DELETE-FILE DROP R> THROW
  THEN
- 0 DRIVE-DIRTY drive CELLS + ! ;
+ name len drive DRIVE-NAME! 0 DRIVE-DIRTY drive CELLS + ! ;
 : D88-WRITABLE! { flag drive -- }
  drive DRIVE? drive DRIVE-READY? 0= IF -4625 THROW THEN
  flag drive IMAGE@ $1A + C@ 0= AND DRIVE-WRITABLE drive CELLS + ! ;

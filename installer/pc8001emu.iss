@@ -43,6 +43,7 @@ Source: "{#ReleaseDirectory}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\src\*.fs"; DestDir: "{app}\src"; Flags: ignoreversion
+Source: "{#ReleaseDirectory}\src\*.tcl"; DestDir: "{app}\src"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\vendor\sigma\*.fs"; DestDir: "{app}\vendor\sigma"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\vendor\sigma\LICENSE"; DestDir: "{app}\vendor\sigma"; Flags: ignoreversion
 Source: "{#ReleaseDirectory}\vendor\ym2203\*.fs"; DestDir: "{app}\vendor\ym2203"; Flags: ignoreversion

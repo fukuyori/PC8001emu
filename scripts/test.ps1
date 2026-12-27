@@ -5,6 +5,8 @@ Run the emulator regression tests using an installed Sigma runtime.
 Sigma executable name or path. Defaults to sigma on PATH.
 .PARAMETER Window
 Include native window and PCM device tests.
+.PARAMETER MediaUI
+Test the F11 Tk selector and its native-window integration. Requires Tcl/Tk.
 .PARAMETER NativeOpn
 Include native YM2203 integration tests. Requires a compatible Sigma runtime.
 .PARAMETER Media
@@ -20,6 +22,7 @@ Requires NativeOpn, local machine ROMs and the user-supplied game media.
 param(
     [string]$SigmaPath = 'sigma',
     [switch]$Window,
+    [switch]$MediaUI,
     [switch]$NativeOpn,
     [switch]$Media,
     [switch]$Games
@@ -87,6 +90,7 @@ if ($Games) {
     $tests += @('mario-special', 'mappy')
 }
 if ($Window) { $tests += @('window', 'disk-menu-window') }
+if ($MediaUI) { $tests += @('media-ui', 'media-window') }
 if ($Window -and $hasMk2Roms) { $tests += 'mk2-window' }
 if ($Window -and $missingModelRoms.Count -eq 0) { $tests += 'sr-window' }
 if ($Window -and $NativeOpn -and $missingModelRoms.Count -eq 0) { $tests += 'sr-native-window' }

@@ -83,6 +83,7 @@ try {
     }
     $sourceGroups = @(
         @{ Directory = 'src'; Filter = '*.fs' },
+        @{ Directory = 'src'; Filter = '*.tcl' },
         @{ Directory = 'vendor/sigma'; Filter = '*.fs' },
         @{ Directory = 'vendor/ym2203'; Filter = '*.fs' },
         @{ Directory = 'vendor/ym2203'; Filter = 'README.md' },

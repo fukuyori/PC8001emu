@@ -50,7 +50,7 @@ $expected = @('pc8001.fs', 'build-app.fs', 'VERSION', 'LICENSE', 'README.md', 'T
     'vendor/sigma/LICENSE', 'vendor/ym2203/README.md', 'vendor/ym2203/LICENSE-MIT.txt',
     'vendor/ym2203/LICENSE-BSD-3-Clause.txt')
 foreach ($group in @(
-    @('src', '*.fs'), @('vendor/sigma', '*.fs'), @('vendor/ym2203', '*.fs'),
+    @('src', '*.fs'), @('src', '*.tcl'), @('vendor/sigma', '*.fs'), @('vendor/ym2203', '*.fs'),
     @('tests', '*.fs'), @('tests', '*.py'), @('scripts', '*.ps1'), @('scripts', '*.fs'),
     @('docs', '*.md'), @('docs/patches', '*.patch'), @('installer', '*.iss')
 )) {

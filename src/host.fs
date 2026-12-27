@@ -64,6 +64,9 @@ DEFER HOST-PCM-QUEUED ( -- frames )
  now due - 100000 > IF HOST-REBASE EXIT THEN
  BEGIN HOST-NOW due - -1000 < WHILE 1 HOST-WAIT REPEAT ;
 INCLUDE src/disk-menu.fs
+\ The application installs its Tk selector. Keep the keyboard menu for hosts
+\ that use this file without the application or cannot start Tk.
+DEFER HOST-MEDIA ( -- ) ' MENU-OPEN IS HOST-MEDIA
 : HOST-POLL ( -- )
  MENU-STATE @ { menu-was }
  BEGIN HOST-KEY DUP -1 <> WHILE
@@ -73,7 +76,7 @@ INCLUDE src/disk-menu.fs
    K-F8 OF TAPE-REC-FILE @ IF ." Recording: stop recording before rewinding." CR ELSE TAPE-REWIND THEN ENDOF
    K-F9 OF HOST-PAUSED @ 0= HOST-PAUSED ! HOST-PAUSED @ 0= IF HOST-PRIME THEN HOST-REBASE ENDOF
    K-F10 OF RESET-DEVICES HOST-REBASE ENDOF
-   K-F11 OF MENU-OPEN ENDOF
+   K-F11 OF HOST-MEDIA ENDOF
    K-F12 OF MENU-REQUEST-QUIT ENDOF
   ENDCASE
   THEN

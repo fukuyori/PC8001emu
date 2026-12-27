@@ -179,8 +179,8 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  ." --no-disk              Disconnect the disk unit" CR
  ." --voices 1|3           PCG sound voices (default 3)" CR
  ." --no-audio             Disable audio output" CR
- ." Keys: F6 PCG, F7 voices, F8 tape rewind, F9 pause, F10 reset, F11 disks, F12 quit." CR
- ." D88 writes remain in memory. F11: save as, mount/exchange, eject." CR
+ ." Keys: F6 PCG, F7 voices, F8 tape rewind, F9 pause, F10 reset, F11 media, F12 quit." CR
+ ." F11: choose D88 disks and CMT/T88/WAV tapes (Tcl/Tk). D88 writes stay in memory." CR
  ." Window exit asks Save/Discard/Cancel for unsaved disks. Headless exit warns and discards." CR
  ." Sigma reserves a sole --version; use --app-version for the application version." CR ;
 : APP-FIND-DISK-ROM ( -- )
@@ -204,11 +204,12 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
 : APP-HEADLESS-RUN ( -- )
  APP-FRAMES @ 0 ?DO FRAME RENDER SOUND-DROP LOOP
  ." PC8001emu: " APP-FRAMES @ . ." frames; CPU T-states " CYCLES @ . CR ;
-: APP-LOAD-TAPE ( -- )
- APP-TAPE APP-TAPE# @ 2DUP WAV-FILE? { wav }
+: APP-MOUNT-TAPE ( path len -- )
+ 2DUP WAV-FILE? { wav }
  TAPE-LOAD wav WAV-FRAMING-ERRORS @ 0<> AND IF
   ." WAV decode: " WAV-FRAMING-ERRORS @ . ." framing errors; check --tape-baud and recording quality." CR
  THEN ;
+INCLUDE src/media-ui.fs
 : APP-BODY ( -- )
  APP-ROOT# @ 0= APP-ROM-DIR-EXPLICIT @ 0= AND IF
   ." Cannot resolve the executable folder; specify --rom-dir." CR -4608 THROW THEN
@@ -217,7 +218,7 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  ELSE APP-DISK0# @ APP-DISK1# @ OR IF ." A disk-unit ROM is required for --disk0/--disk1." CR -4604 THROW THEN THEN
  APP-DISK0# @ IF APP-DISK0 APP-DISK0# @ 0 D88-MOUNT THEN
  APP-DISK1# @ IF APP-DISK1 APP-DISK1# @ 1 D88-MOUNT THEN
- APP-TAPE# @ IF APP-LOAD-TAPE THEN
+ APP-TAPE# @ IF APP-TAPE APP-TAPE# @ APP-MOUNT-TAPE THEN
  APP-RECORD# @ IF APP-RECORD APP-RECORD# @ TAPE-RECORD THEN
  APP-HEADLESS @ IF APP-HEADLESS-RUN ELSE PC-PLAY THEN ;
 : APP-EJECT-DISKS ( -- )
