@@ -2,6 +2,8 @@
 \ mkII graphics: NEC User's Manual 12-7/8 and approved reference model.
 \ Independently implemented from pixel layout and port behavior; see docs/mk2-video.md.
 ALSO Z80 ALSO PC8001 DEFINITIONS DECIMAL
+\ The SR renderer can reuse these buffers until another renderer writes them.
+VARIABLE SR-TEXT-VALID
 CREATE MK2-TEXT-MASK 640 200 * ALLOT
 CREATE MK2-TEXT-PIXELS 640 200 * ALLOT
 CREATE MK2-CELL-COLOR 80 25 * ALLOT
@@ -66,6 +68,7 @@ MK2-LINE-TABLES
   PIXELS offset + @ mask INVERT AND OR PIXELS offset + !
  LOOP ;
 : MK2-RENDER ( -- )
+ FALSE SR-TEXT-VALID !
  MK2-ATTRIBUTES
  TEXT-COVERAGE @ { old-mask }
  TEXT-REVERSE-COLOR @ { old-reverse }
