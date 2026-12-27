@@ -67,6 +67,7 @@ INCLUDE src/disk-menu.fs
 \ The application installs its Tk selector. Keep the keyboard menu for hosts
 \ that use this file without the application or cannot start Tk.
 DEFER HOST-MEDIA ( -- ) ' MENU-OPEN IS HOST-MEDIA
+INCLUDE src/gamepad.fs
 : HOST-POLL ( -- )
  MENU-STATE @ { menu-was }
  BEGIN HOST-KEY DUP -1 <> WHILE
@@ -89,7 +90,7 @@ DEFER HOST-MEDIA ( -- ) ' MENU-OPEN IS HOST-MEDIA
   SCAN-COUNT @ 0 ?DO SCAN-MAP I 3 * CELLS + @ HOST-SCAN? IF TRUE TO held THEN LOOP
   held 0= IF FALSE MENU-RELEASE ! THEN EXIT
  THEN
- HOST-FOCUS? IF POLL-MATRIX ELSE KEYS-UP THEN ;
+ HOST-FOCUS? IF POLL-MATRIX PAD-APPLY ELSE KEYS-UP THEN ;
 : HOST-TICK ( -- )
  HOST-POLL HOST-QUIT @ IF EXIT THEN
  MENU-STATE @ IF SOUND-DROP 10 HOST-WAIT HOST-REBASE MENU-SHOW EXIT THEN

@@ -1,0 +1,39 @@
+\ SPDX-License-Identifier: GPL-3.0-or-later
+\ Included by media-ui.fs. Only transfer data, never interpolate Tcl filenames.
+VARIABLE PAD-EDITING
+CREATE PAD-NAME 256 ALLOT
+: PAD-INIT ( -- )
+ FALSE PAD-EDITING !
+ PAD-PROFILES CELL+ PAD-PROFILES @ TCL PAD-VIEW CELL+ PAD-VIEW @ TCL ;
+: PAD-PATH { a n -- }
+ 0 MEDIA-SIZE ! S" ::pcpad::appendPath " MEDIA-ADD a n MEDIA-LITERAL
+ MEDIA-CMD MEDIA-SIZE @ TCL ;
+: PAD-RESOLVE ( -- )
+ S" set ::pcpad::paths {}" TCL
+ 2 0 DO I DRIVE-READY? IF I DRIVE-PATH @ ELSE 0 0 THEN PAD-PATH LOOP
+ APP-TAPE TAPE-LOADED @ IF APP-TAPE# @ ELSE 0 THEN PAD-PATH
+ S" ::pcpad::activate" TCL ;
+: PAD-IMPORT ( -- )
+ \ Printable ASCII 33..112 encodes matrix indices; tilde means unassigned.
+ S" ::pcpad::encoded" TCL-EVAL PAD-SLOTS <> IF DROP -4623 THROW THEN { a }
+ FALSE PAD-ENABLED !
+ PAD-SLOTS 0 DO
+  a I + C@ 33 - DUP 80 U< IF TRUE PAD-ENABLED ! ELSE DROP 255 THEN
+  PAD-MAP I + C!
+ LOOP ;
+: PAD-NUMBER ( u -- ) 0 <# #S #> MEDIA-ADD 32 MEDIA-BYTE ;
+: PAD-SAMPLE ( -- )
+ PAD-INPUT { mask }
+ 0 MEDIA-SIZE ! S" ::pcpad::sample " MEDIA-ADD mask PAD-NUMBER
+ 0 GAMEPAD? IF
+  0 GAMEPAD-BUTTON-COUNT PAD-NUMBER 0 GAMEPAD-AXES PAD-NUMBER
+  0 GAMEPAD-HATS PAD-NUMBER 0 GAMEPAD-MAPPED? 1 AND PAD-NUMBER
+  PAD-NAME 256 0 GAMEPAD-NAME 0 MAX 256 MIN PAD-NAME SWAP MEDIA-LITERAL
+ ELSE S" -1 0 0 0 {}" MEDIA-ADD THEN
+ MEDIA-CMD MEDIA-SIZE @ TCL ;
+: PAD-RESTORE ( -- ) PAD-INIT PAD-RESOLVE PAD-IMPORT ;
+: PAD-START ( -- )
+ FALSE PAD-ENABLED !
+ ['] PAD-RESTORE CATCH ['] TCL-STOP KEEP-FIRST IF
+  FALSE PAD-ENABLED ! ." Gamepad settings unavailable. Keyboard controls remain active." CR
+ THEN ;

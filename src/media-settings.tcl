@@ -108,7 +108,7 @@ proc ::pcmedia::click {action id} {
 proc ::pcmedia::create {} {
     toplevel .media
     wm withdraw .media
-    wm title .media "PC8001emu — ディスクとテープ"
+    wm title .media "PC8001emu — ディスク・テープ・ゲームパッド"
     wm protocol .media WM_DELETE_WINDOW {::pcmedia::send q 0}
     bind .media <Escape> {::pcmedia::send q 0}
     bind .media <F11> {::pcmedia::send q 0}
@@ -133,12 +133,15 @@ proc ::pcmedia::create {} {
         grid $f.path -columnspan 4 -sticky ew -pady {0 5}
         grid $f.status $f.choose $f.extra $f.eject -sticky w -padx 2
     }
+    ttk::label .media.padStatus -textvariable ::pcpad::summary
+    grid .media.padStatus -sticky w -padx 16 -pady {6 0}
     ttk::frame .media.footer
     grid .media.footer -sticky ew -padx 16 -pady {4 12}
     grid columnconfigure .media.footer 0 -weight 1
-    ttk::label .media.footer.message -textvariable ::pcmedia::message -wraplength 380
+    ttk::label .media.footer.message -textvariable ::pcmedia::message -wraplength 250
+    ttk::button .media.footer.pad -text "ゲームパッド設定…" -command {::pcpad::editor}
     ttk::button .media.footer.close -text "閉じる (Esc)" -command {::pcmedia::send q 0}
-    grid .media.footer.message .media.footer.close -sticky w
+    grid .media.footer.message .media.footer.pad .media.footer.close -sticky w -padx 3
 }
 proc ::pcmedia::show {} {
     wm deiconify .media

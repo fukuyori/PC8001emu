@@ -1,5 +1,7 @@
 # Preserve unified patch bytes when core.autocrlf is enabled.
 docs/patches/*.patch -text
+# Sigma embeds these scripts verbatim. Tcl line continuations require LF.
+src/*.tcl text eol=lf
 # Keep vendored source and license bytes identical to the recorded import.
 vendor/ym2203/*.fs -text whitespace=cr-at-eol
 vendor/ym2203/LICENSE-*.txt -text whitespace=cr-at-eol

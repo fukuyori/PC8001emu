@@ -181,6 +181,7 @@ DEFER APP-NEXT ( -- a n ) ' NEXT-ARG IS APP-NEXT
  ." --no-audio             Disable audio output" CR
  ." Keys: F6 PCG, F7 voices, F8 tape rewind, F9 pause, F10 reset, F11 media, F12 quit." CR
  ." F11: choose D88 disks and CMT/T88/WAV tapes (Tcl/Tk). D88 writes stay in memory." CR
+ ." F11: assign gamepad controls and save profiles per disk or tape." CR
  ." Window exit asks Save/Discard/Cancel for unsaved disks. Headless exit warns and discards." CR
  ." Sigma reserves a sole --version; use --app-version for the application version." CR ;
 : APP-FIND-DISK-ROM ( -- )
@@ -220,7 +221,7 @@ INCLUDE src/media-ui.fs
  APP-DISK1# @ IF APP-DISK1 APP-DISK1# @ 1 D88-MOUNT THEN
  APP-TAPE# @ IF APP-TAPE APP-TAPE# @ APP-MOUNT-TAPE THEN
  APP-RECORD# @ IF APP-RECORD APP-RECORD# @ TAPE-RECORD THEN
- APP-HEADLESS @ IF APP-HEADLESS-RUN ELSE PC-PLAY THEN ;
+ APP-HEADLESS @ IF APP-HEADLESS-RUN ELSE PAD-START PC-PLAY THEN ;
 : APP-EJECT-DISKS ( -- )
  2 0 DO DRIVE-DIRTY I CELLS + @ IF ." Drive " I . ." has unsaved in-memory changes." CR THEN I D88-EJECT LOOP DISK-OFF ;
 : APP-RUN ( -- )

@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $sigma = (Get-Command $SigmaPath -CommandType Application -ErrorAction Stop).Source
 $tests = @('cpu', 'core', 'model', 'video', 'video-mask', 'mk2', 'mk2-video', 'mk2-expansion', 'mk2-dma', 'keyboard', 'sound', 'sr-opn', 'sr-opn-equivalence', 'tape', 'tape-rom', 'wav', 'wav-rom', 'expansion', 'disk', 'disk-menu', 'wait', 'rtc', 'dma', 'host', 'integration', 'app')
-$tests += @('sr-memory', 'sr-alu', 'sr-board', 'sr-video', 'sr-video-oracle', 'sr-irq')
+$tests += @('gamepad', 'sr-memory', 'sr-alu', 'sr-board', 'sr-video', 'sr-video-oracle', 'sr-irq')
 if ($NativeOpn) {
     $tests += @('sr-opn-native', 'sr-opn-native-fifo', 'sr-opn-native-boundaries', 'sr-opn-native-compare', 'sr-audio-machine', 'sr-audio-host', 'mk2-sr-peripherals')
 }
@@ -90,7 +90,7 @@ if ($Games) {
     $tests += @('mario-special', 'mappy')
 }
 if ($Window) { $tests += @('window', 'disk-menu-window') }
-if ($MediaUI) { $tests += @('media-ui', 'media-window') }
+if ($MediaUI) { $tests += @('media-ui', 'pad-ui', 'media-window') }
 if ($Window -and $hasMk2Roms) { $tests += 'mk2-window' }
 if ($Window -and $missingModelRoms.Count -eq 0) { $tests += 'sr-window' }
 if ($Window -and $NativeOpn -and $missingModelRoms.Count -eq 0) { $tests += 'sr-native-window' }
