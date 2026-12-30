@@ -13,6 +13,10 @@ VARIABLE DMA-FRAME-BASE VARIABLE DMA-FRAME-START VARIABLE DMA-ROW VARIABLE DMA-N
 VARIABLE DMA-LAST-TIME VARIABLE DMA-BYTES VARIABLE DMA-TSTATES VARIABLE DMA-BURSTS
 VARIABLE DMA-CATCHUPS VARIABLE DMA-FAULTS VARIABLE DMA-LAST-FAULT VARIABLE DMA-BUSY
 DEFER DMA-POLL ( -- ) ' NOOP IS DMA-POLL
+\ Hold clocks per byte. The first PC-8001 board clears DRQ2 on every DACK, so
+\ each byte is a separate bus grant: 4T transfer plus about 2T handover.
+\ mk2.fs and sr.fs keep the nominal 4T; their boards were not examined.
+VARIABLE DMA-BYTE-T 6 DMA-BYTE-T !
 DEFER DMA-DELIVER ( byte channel -- )
 DEFER DMA-SOURCE ( channel -- byte )
 : NO-DMA-DELIVER ( byte channel -- ) 2DROP ;
@@ -52,7 +56,7 @@ DEFER DMA-SOURCE ( channel -- byte )
   2 OF address DMA-MEMORY@ ch DMA-DELIVER ENDOF
   3 OF 3 DMA-FAULT! ENDOF \ reserved mode: count only, never fabricate data
  ENDCASE
- ch DMA-ADVANCE 4 CYCLES +! 4 DMA-TSTATES +! 1 DMA-BYTES +! ;
+ ch DMA-ADVANCE DMA-BYTE-T @ DUP CYCLES +! DMA-TSTATES +! 1 DMA-BYTES +! ;
 : DMA-TRANSFER { bytes ch | done -- transferred }
  ch DMA-CHANNEL bytes 0< IF -24 THROW THEN
  bytes 0= ch DMA-ON? 0= OR ch 2 = DISPLAY-ON @ 0= AND OR IF 0 EXIT THEN

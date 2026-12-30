@@ -45,9 +45,9 @@ VARIABLE CHECKS VARIABLE FAILURES
  DMA-MODE @ 4 AND 0 S" TC-stop disables channel" CHECK
  8 DMA-REGISTER@ 4 S" terminal status set" CHECK
  8 DMA-REGISTER@ 0 S" status read clears terminal bits" CHECK
- DMA-TSTATES @ 12 S" two single-byte bursts each cost2plus4T" CHECK
+ DMA-TSTATES @ 16 S" two single-byte bursts each cost2plus6T" CHECK
  1 2 DMA-TRANSFER 0 S" disabled channel does not transfer" CHECK
- DMA-TSTATES @ 12 S" disabled channel steals no clock" CHECK
+ DMA-TSTATES @ 16 S" disabled channel steals no clock" CHECK
  FRESH-DMA TRUE DISPLAY-ON ! $04 8 DMA-REGISTER! $8000 5 DMA-WORD!
  3 2 DMA-TRANSFER 3 S" no TC-stop continues after terminal" CHECK
  2 DMA-COUNT @ $BFFD S" no TC-stop wraps counter" CHECK ;
@@ -97,7 +97,7 @@ VARIABLE STOP-AFTER
  ROW-SCENE ['] DMA-BOARD-STEP IS DMA-POLL
  $8000 R.PC ! $1234 R.HL ! CYCLES @ { start }
  BOARD-STEP
- CYCLES @ start - 482 S" 120byte row steals482T" CHECK
+ CYCLES @ start - 722 S" 120byte row steals722T" CHECK
  DMA-BYTES @ 120 S" row consumes120bytes" CHECK
  R.PC @ $8000 S" DMA hold does not execute CPU instructions" CHECK
  R.HL @ $1234 S" DMA hold preserves CPU registers" CHECK
@@ -110,11 +110,11 @@ VARIABLE STOP-AFTER
  CYCLES @ before S" disabled display causes no setup hold" CHECK
  ROW-SCENE 0 DELIVERED# ! 2 STOP-AFTER ! ['] STOP-DMA IS DMA-DELIVER
  BOARD-STEP DMA-BYTES @ 2 S" demand loss stops row burst" CHECK
- DMA-TSTATES @ 10 S" partial row accounts only transferred bytes" CHECK
+ DMA-TSTATES @ 14 S" partial row accounts only transferred bytes" CHECK
  ROW-SCENE FRAME-T 3 * CYCLES ! BOARD-STEP
- \ Starting3 frames late, 75 * 482 hold clocks move time far enough to
- \ service75 rows; the next (frame3,row15) is later than that resulting time.
- DMA-BYTES @ 75 120 * S" catch up includes time spent servicing earlier rows" CHECK
+ \ Starting3 frames late, 80 * 722 hold clocks move time far enough to
+ \ service all20 rows of frame3; frame4 starts later than that resulting time.
+ DMA-BYTES @ 80 120 * S" catch up includes time spent servicing earlier rows" CHECK
  DMA-NEXT @ CYCLES @ > TRUE S" catch up leaves next request in future" CHECK
  DMA-CATCHUPS @ 0 S" ordinary catch-up fits event bound" CHECK
  ROW-SCENE 1000000000 CYCLES ! BOARD-STEP
@@ -132,12 +132,12 @@ CREATE DMA-TEST-ROM 256 ALLOT
  $44 8 DMA-REGISTER! $9000 4 DMA-WORD! $8000 5 DMA-WORD!
  1 2 DMA-TRANSFER DROP
  DELIVERED C@ $A7 S" DMA read follows mapped ROM instead of RAM shadow" CHECK
- CYCLES @ 6 S" DMA programbus read adds no CPU memory timing" CHECK
+ CYCLES @ 8 S" DMA programbus read adds no CPU memory timing" CHECK
  $42 8 DMA-REGISTER! $9000 2 DMA-WORD! $4000 3 DMA-WORD!
  ['] DMA-SOURCE-TEST IS DMA-SOURCE 1 1 DMA-TRANSFER DROP
  DMA-TEST-ROM C@ $A7 S" DMA cannot write protected ROM" CHECK
  RAM $9000 + C@ $11 S" protected DMA write leaves RAM shadow unchanged" CHECK
- CYCLES @ 12 S" DMA programbus write adds no CPU memory timing" CHECK
+ CYCLES @ 16 S" DMA programbus write adds no CPU memory timing" CHECK
  RAM $6000 + 8192 255 FILL RAM $6000 + $60 32 MAP-ROM
  $42 8 DMA-REGISTER! $6000 2 DMA-WORD! $4000 3 DMA-WORD!
  1 1 DMA-TRANSFER DROP $6000 READ 255 S" DMA cannot write empty ROM socket" CHECK ;

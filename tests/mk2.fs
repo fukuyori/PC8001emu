@@ -47,7 +47,8 @@ VARIABLE CHECKS VARIABLE FAILURES
  FALSE MK2-EXTRA-READ-WAIT !
  MK2-POWER RAM C@ 0 S" cold power clears RAM" CHECK GRAPHICS-RAM C@ 0 S" cold power clears VRAM" CHECK
  MODEL-PC8001 MODE-N MODEL! RESET-DEVICES
- ACTION-OF MACHINE-IN ['] PC8001-PORT@ = TRUE S" switching back restores IO" CHECK
+ ACTION-OF MACHINE-IN ['] PC8001-PORT-IN = TRUE S" switching back restores IO" CHECK
+ DMA-BYTE-T @ 6 S" switching back restores first-board DMA hold" CHECK
  0 1 MACHINE-WAIT 1 S" switching back restores initial wait" CHECK ;
 TEST-MEMORY DEPTH 0 S" stack balanced" CHECK
 : FINISH CHECKS @ . ." mkII checks, " FAILURES @ . ." failures" CR FAILURES @ IF -4699 THROW THEN ; FINISH BYE
