@@ -9,7 +9,7 @@ STORM-RUN GO QUIET 5 S" LIVES" V!
 400 BOSS-HP 140 SAFE STATUS S" .work/b-2.png" SNAP
 200 BOSS-HP 130 SAFE STATUS S" .work/b-3.png" SNAP 60 SAFE S" .work/b-4.png" SNAP
 S-BOSSH MEMORY@ 0= S" its last 256 points" OK?
-S" SCORE" V@ 1 BOSS-HP 5 1 KEY-DOWN 12 SAFE KEYS-UP STATUS S" .work/b-5.png" SNAP
+S" SCORE" V@ 1 BOSS-HP 5 0 KEY-DOWN 12 SAFE KEYS-UP STATUS S" .work/b-5.png" SNAP
 S" SCORE" V@ - -5000 <= S" a bomb finishes it for 5000" OK? S" PHASE" V@ 3 = S" the stage ends" OK?
 260 SAFE S" ENDED" V@ 2 = S" it is cleared" OK? S" .work/b-6.png" SNAP
 FINISH
