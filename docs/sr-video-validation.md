@@ -102,7 +102,7 @@ ROM・元字形・画像は公開添付しない。
 SR実窓試験には途中90frameで文字を非表示から表示へ戻す経路も追加し、10項目・underrun0で成功した。
 音源は既存のホストPCM経路を通すもので、SRのOPN統合・PLAY試験ではない。
 
-## 全体回帰と未実施範囲
+## 全体回帰と対象外の範囲
 
 最終コードでPowerShellから`scripts/test.ps1 -Window -NativeOpn`を実行し、終了コード0。
 ログは`.work/sr-video-regression-final.log`。

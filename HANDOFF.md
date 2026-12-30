@@ -211,7 +211,7 @@ OPN I/O/PLAY/聴取は#3405/#3406で対応する。
 単体試験はメモリ56・ALU786523・ボード72項目が成功。
 `scripts/test.ps1 -Window -NativeOpn`も終了コード0。初代/mkII各181/181描画、
 underrun0/標本破棄0、ネイティブ音源回帰・QUIT・保存画像も成功。#3411と子3件を完了した。
-この本体実装時点では描画#3412以降は未実施だった。最新の描画状況は上記を参照。
+この本体実装時点では描画#3412以降に着手していなかった。最新の描画状況は上記を参照。
 [本体検証](docs/sr-board-validation.md)に範囲と再現方法を記録した。
 今回もコミット・タグ・プッシュは行わない。
 
@@ -250,7 +250,8 @@ FM単独1秒はForthと全標本一致。SSGの方式差・prescaler3の残件�
 現在の結果は[修正後の検証](docs/sr-opn-tick0-validation.md)を優先する。
 #3471でprescaler3の差が自作Z80ゲストの保存RAM/読取り値へ現れることを確認。
 通常prescaler6では対照一致。[CPU影響調査](docs/sr-opn-cpu-impact.md)に結果を記録。
-実ROM起動の使用状況はSR本体未統合のため未確認であり、ROM静的検索だけで非使用と断定しない。
+実ROM起動での使用状況は、この時点ではSR本体が未統合のため調べていない。ROM静的検索だけで非使用と断定しない。
+その後、prescaler3の残差は[MED版](docs/sr-opn-med-validation.md)で解消した。
 利用者の指示で[prescaler3の追加対応をIssue #12へ依頼](https://github.com/fukuyori/ForthSigma/issues/12#issuecomment-7934855554)し、本文を再取得して確認済み。
 CPU試験とSigma単独再現を報告し、36clockごとのFM更新基準でTimer B/status/IRQを揃える対応を依頼。回答待ち。
 以下の調査依頼・旧runtimeの差は経緯の記録。

@@ -6,7 +6,7 @@
 Sigma側では提案パッチをコミット`10cf580`として適用し、0.15.3で対応済みと報告されています。
 [ForthSigma #6の完了報告](https://github.com/fukuyori/ForthSigma/issues/6#issuecomment-7698213190)には、
 実証明書での署名後のAPP-ENTRY起動、再SAVESYS、再署名後の起動まで記録されています。
-32bit Windowsアプリの実起動は未確認です。
+32bit Windowsアプリの実起動の確認は tque #4339 に登録しています。
 PC8001emuでもSigma 0.15.3を使った`build-installer.ps1 -Sign -Smoke`が成功しました。
 アプリ・配布Sigma・Setupの署名とタイムスタンプ、署名後の起動、Inno Setupで生成したアンインストーラーの署名記録を確認済みです。
 その後、検証用ディレクトリへの実インストール、起動、実際のunins000.exeの署名検証、アンインストールと利用者ファイル保持も確認しました。
@@ -51,7 +51,7 @@ PC8001emuでもSigma 0.15.3を使った`build-installer.ps1 -Sign -Smoke`が成�
 | コンテナ付き app から再 SAVESYS →起動 | 成功。base 長が元と同じで Security Directory は0 |
 | コンテナ付き runtime から SAVESYS →起動 | 成功 |
 | 旧構成の base 内コンテナを持つ app の起動・再保存・再起動 | 成功 |
-| 自作 app / installer の実証明書による署名・タイムスタンプ・信頼検証 | 未実施 |
+| 自作 app / installer の実証明書による署名・タイムスタンプ・信頼検証 | この試験では対象外。後にPC8001emuで確認（[ビルド](build.md)） |
 
 起動試験の単純な APP-ENTRY は `signed saved app ready` 等を出力する自作コードです。ROM、テープ、ディスクは読み込んでいません。通常 app の base 長は 2,708,992byte、署名配置テスト後の再保存でも同じでした。未署名 app と再保存 app はともに2,796,783byteで Security Directory が0でした。
 

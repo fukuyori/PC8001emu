@@ -148,7 +148,8 @@ CPU動作周波数の継続ログは今回採取していない。
 `tests/sr-opn-wave-report.py`は`.work/opn4-forth.pcm`と`.work/opn4-native.pcm`を
 48kHz mono S16LEのWAVへ包み、各区間のpeak/RMS/DC平均/飽和数と版間差をJSONへ出す。
 これらの客観値だけで音質の採用可否を判断しない。
-後述の追加試験で実PCMストリームへの再生は確認したが、利用者による聴取評価は未確認。
+後述の追加試験で実PCMストリームへの再生は確認したが、この時点では利用者の聴取評価を受けていない。
+その後の[試聴](sr-audio-audition.md)でレモンの了承を得た。
 
 | 区間 | Forth RMS | Sigma RMS | 差分RMS | Sigma peak | 飽和標本 |
 |---|---:|---:|---:|---:|---:|
