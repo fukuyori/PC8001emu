@@ -6,7 +6,6 @@
 Sigma側では提案パッチをコミット`10cf580`として適用し、0.15.3で対応済みと報告されています。
 [ForthSigma #6の完了報告](https://github.com/fukuyori/ForthSigma/issues/6#issuecomment-7698213190)には、
 実証明書での署名後のAPP-ENTRY起動、再SAVESYS、再署名後の起動まで記録されています。
-32bit Windowsアプリの実起動の確認は tque #4339 に登録しています。
 PC8001emuでもSigma 0.15.3を使った`build-installer.ps1 -Sign -Smoke`が成功しました。
 アプリ・配布Sigma・Setupの署名とタイムスタンプ、署名後の起動、Inno Setupで生成したアンインストーラーの署名記録を確認済みです。
 その後、検証用ディレクトリへの実インストール、起動、実際のunins000.exeの署名検証、アンインストールと利用者ファイル保持も確認しました。
