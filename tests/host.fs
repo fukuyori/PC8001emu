@@ -57,5 +57,21 @@ VARIABLE QUEUED
  FRESH FRAME-T 2* HOST-ELAPSED ! -2000000 HOST-LAST-NOW ! HOST-PACE
  HOST-ELAPSED @ 0 S" clock jump rebases" CHECK
  FRESH 0 HOST-PCM ! DEPTH 0 S" stack balanced" CHECK ;
-TEST-HOST CHECKS @ . ." host checks, " FAILURES @ . ." failures" CR
+: TEST-FAST ( -- )
+ FRESH TRUE HOST-TAPE-FAST !
+ S" abc" S" .work/fast-test.cmt" WRITE-BLOB S" .work/fast-test.cmt" TAPE-LOAD
+ 8 PORTS $30 + C! FALSE TAPE-RX-POLLED ! 4 UART-COMMAND !
+ $40 PORT@ DROP FAST-READ? FALSE S" vertical blank polling" CHECK
+ 0 UART-COMMAND ! $21 UART-READ DROP FAST-READ? FALSE S" receive disabled" CHECK
+ 4 UART-COMMAND ! $21 UART-READ DROP FAST-UPDATE
+ FAST-ACTIVE @ TRUE S" motor and receive polling accelerate" CHECK
+ FAST-DISPLAY FAST-DISPLAY SHOW-COUNT @ 1 S" throttle fast display" CHECK
+ FALSE HOST-TAPE-FAST ! FAST-UPDATE FAST-ACTIVE @ FALSE S" realtime override" CHECK
+ TRUE HOST-TAPE-FAST ! TAPE-PAUSE FAST-READ? FALSE S" paused tape" CHECK
+ TAPE-PLAY FAST-UPDATE HOST-TICK
+ FAST-ACTIVE @ FALSE S" stop on frame without polling" CHECK
+ CLOCK-US @ 0> TRUE S" pacing resumes" CHECK
+ TAPE-EVENT# @ TAPE-NEXT ! $20 UART-READ DROP FAST-READ? FALSE S" end of tape" CHECK
+ TAPE-EJECT DEPTH 0 S" fast stack balanced" CHECK ;
+TEST-HOST TEST-FAST CHECKS @ . ." host checks, " FAILURES @ . ." failures" CR
 : FINISH FAILURES @ IF -4699 THROW THEN BYE ; FINISH

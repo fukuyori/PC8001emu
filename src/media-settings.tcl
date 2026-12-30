@@ -7,6 +7,7 @@ namespace eval ::pcmedia {
     variable selected {}
     variable pending {}
     variable message {}
+    variable fast 1
     variable directory {}
     variable diskTypes {{{D88 ディスク} {.d88 .D88}} {{すべてのファイル} *}}
     variable tapeTypes {{{テープ} {.cmt .CMT .t88 .T88 .wav .WAV}} {CMT {.cmt .CMT}} {T88 {.t88 .T88}} {WAV {.wav .WAV}} {{すべてのファイル} *}}
@@ -132,6 +133,11 @@ proc ::pcmedia::create {} {
         }
         grid $f.path -columnspan 4 -sticky ew -pady {0 5}
         grid $f.status $f.choose $f.extra $f.eject -sticky w -padx 2
+        if {$id == 2} {
+            ttk::checkbutton $f.fast -text "高速読込（読込中は消音）" -variable ::pcmedia::fast \
+                -command {::pcmedia::send f $::pcmedia::fast}
+            grid $f.fast -columnspan 4 -sticky w -pady {5 0}
+        }
     }
     ttk::label .media.padStatus -textvariable ::pcpad::summary
     grid .media.padStatus -sticky w -padx 16 -pady {6 0}

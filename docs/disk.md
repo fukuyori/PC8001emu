@@ -1,8 +1,12 @@
-# PC-80S31 / D88
+# PC-80S31 / D88 と SDカード
 
 `src/disk.fs` は本体と独立した Z80、8255 の接続、uPD765 のコマンド処理を Forth で実装します。`src/machine.fs` の後に読み込みます。ディスク装置側の CPU に本体と別のレジスター・メモリ・命令表を割り当て、ROM の代わりにホスト側でディスク通信を処理する方法は使っていません。
 
+SDイメージを使用する場合は、[SDカード](#sdカード)の手順を参照してください。以下の装置ROMとD88はPC-80S31用です。
+
 ## ROM と接続
+
+[起動スクリプト](boot-script.md)では同じドライブに再度 `DISK` を指定してD88を交換できます。未保存の変更があるときは交換を中止します。
 
 装置側 ROM は **2,048 バイト**のファイルを利用者が用意します。本体の N-BASIC ROM とは別です。ROM ファイルをソースや配布物に含めません。
 
@@ -102,6 +106,25 @@ S（別名保存）・D（破棄）・C/Esc（キャンセル）を確認しま�
 この場合の明示保存はForth APIの`D88-SAVE`を呼ぶ運用が必要です。
 強制終了や例外終了時の未保存変更の復元機能はありません。
 
+## 単体で起動しないD88を実行する
+
+起動セクターを持たないD88は、BASICのシステムディスクで起動してから入れ替えます。
+機種とシステムディスクは、ソフトの対応機種に合わせてください。`--model` を省略すると初代PC-8001で起動します。
+次はPC-8001mkIISR用の「Xevious (1985)(Dempa).d88」の例です。装置ROMも必要です。
+
+1. SRとN80SR-BASICのシステムディスクで起動します。
+
+   ```powershell
+   .\scripts\run.ps1 --model 8001mk2sr --disk0 "D:\PC8001\N80SR-BASIC System Disk.d88"
+   ```
+
+2. `How many files(0-15)?` が表示されたら、F11でドライブ0をゲームのD88に交換します。
+3. 設定画面を閉じてEnterを押し、`Ok` の表示を待ちます。
+4. `FILES` でファイル名を確認し、`RUN"XEVIOUS"` を実行します。
+
+ローディング画面は、エミュレーター内の時間で約1分続きます。
+2026-12-27に、ヘッドレスの再現試験でデモとランキング画面の表示まで確認しました。
+
 ## FDC の対応範囲
 
 Read Data、Read Deleted Data、Read Track、Write Data、Write Deleted Data、Read ID、Specify、Sense Drive Status、Recalibrate、Sense Interrupt Status、Seek、Format Track、Scan Equal / Low or Equal / High or Equal を処理します。MT による両面転送、SK による削除セクターの読み飛ばし、削除マークの不一致、D88 の代表的な CRC / アドレスマーク異常を結果ステータスに反映します。端子 TC は装置側 `$F8` の読み出しで転送終了にします。
@@ -144,3 +167,39 @@ Specify の SRT に従って1～16 ms単位でヘッドを1トラックずつ動
 - [NEC uPD765A / uPD765B データシート](https://hxc2001.com/download/datasheet/floppy/thirdparty/FDC/NEC/UPD765_Datasheet_OCRed.pdf) と [Intel 8272 の資料](https://www.cpctech.cpcwiki.de/docs/i8272/8272sp.htm)。コマンドとステータスの意味を確認しました。
 - [MAME の PC-80S31 実装](https://github.com/mamedev/mame/blob/master/src/devices/bus/nec_fdd/pc80s31k.cpp)。8 MHz / 4 MHz の構成、回転数300 rpm、データレート250 kbit/s、モーターポートを確認しました。クロック構成は参照実装にも確認待ちの注記があるため、実機測定済みの値としては扱いません。
 - [NEC uPD765 の機能説明](https://datasheets.pl/elementy_czynne/IC/UPD/UPD765-2.pdf)。Specify のタイマー、Scan と TC の動作を確認しました。
+
+## SDカード
+
+初代PC-8001で、SD-DOSの配線に合わせたSPI接続を使用できます。以下の例では、利用者が用意したSDイメージと拡張ROMをカレントディレクトリから読み込みます。通常の本体ROMとフォントも必要です。
+
+```powershell
+sigma pc8001.fs --sd sd.img --sd-loader loader.bin --sd-output next.img
+```
+
+- `--sd` は512バイト単位のRAWイメージ（512バイト～256 MiB）をメモリに読み込みます。PC-80S31とポートを共有するため、`--disk-rom`、`--disk0`、`--disk1`、スクリプトの `DISK` は使用できません。F11でのSD交換には対応していません。
+- `--sd-loader` は8192バイトの拡張ROMを6000h～7FFFhに配置し、6000hから実行します。F10でも同じローダーから再起動します。`--expansion` を省略すると8012を選びます。ローダーを省略した場合は通常の本体起動です。
+- 書き込みはメモリ上のコピーに反映され、リセットしても残ります。`--sd-output` を指定すると正常終了時に全体を保存します。既存の出力先は拒否します。次回は保存したファイルを `--sd` に指定してください。出力先を省略すると終了時に変更を破棄します。
+
+### 保存したイメージで再開する
+
+上の例をF12で正常終了すると、変更の有無にかかわらず `next.img` が作成されます。次の起動ではこのファイルを入力に使い、変更を残す場合は別の新しい出力先を指定します。
+
+```powershell
+sigma pc8001.fs --sd next.img --sd-loader loader.bin --sd-output next2.img
+```
+
+保存されるのはカードの内容だけです。CPUやRAMの状態は引き継ぎません。D88の終了時に表示される保存確認はSDカードには適用されません。
+
+### 起動時の確認事項
+
+| 症状 | 確認すること |
+|---|---|
+| BASICが起動する | `--sd` だけではSDの先頭を自動実行しません。起動用の拡張ROMを `--sd-loader` に指定してください。 |
+| `--sd-output requires a new file` と表示される | 入力ファイルや以前の出力ファイルと重複しない、新しい保存先を指定してください。 |
+| SDの指定がエラーになる | 機種は `8001` を選び、D88と装置ROMの指定を外します。イメージのサイズとローダーのサイズも確認してください。 |
+
+### 対応範囲
+
+8255のPB（FDh）でbit 0をCLK、bit 1をMOSI、bit 2をCS（負論理）として使用し、PC（FEh）のbit 4でMISOを返します。CLK立ち上がりで上位ビットから転送します。SDHCのブロックアドレス方式でCMD0、CMD8、CMD55、ACMD41、CMD58、CMD16（512バイト）、CMD17、CMD24に対応します。CRC検証、複数ブロック転送、実カードの待ち時間や8255の全モードは再現しません。
+
+`src/all.fs` を読み込んだ場合は電源投入後に `SD-MOUNT`、必要なら `SD-BOOT` を呼びます。どちらも引数はパスのアドレスと長さです。`SD-SAVE` は同じ形式で新規ファイルに保存し、`SD-EJECT` は保存せずに解放します。

@@ -50,6 +50,8 @@ CREATE SAMPLE-DISK $2B0 ALLOT
  S" set ::answer no; .media.m1.eject invoke" TCL MEDIA-NEXT
  1 DRIVE-READY? 0= S" confirmed discard" EXPECT ;
 : TAPE-CASES ( -- )
+ S" .media.m2.fast invoke" TCL MEDIA-NEXT HOST-TAPE-FAST @ 0= S" disable fast read" EXPECT
+ S" .media.m2.fast invoke" TCL MEDIA-NEXT HOST-TAPE-FAST @ S" enable fast read" EXPECT
  S" set ::openFile {.work/試験 1.cmt}; .media.m2.choose invoke" TCL MEDIA-NEXT
  TAPE-LOADED @ S" tape inserted" EXPECT
  S" .media.m2.path get" TCL-EVAL S" .work/試験 1.cmt" COMPARE 0= S" tape path" EXPECT

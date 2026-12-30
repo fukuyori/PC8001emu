@@ -29,9 +29,10 @@ def profile(folder, window):
         host = read("src/host.fs")
         counters = ["P-ROWS", "P-INDEX", "P-SHOW", "P-SEND", "P-PACE"]
         # Include the emulated frame, redraw and queue depth before supplying PCM.
-        host = replace(host, "ELSE FRAME RENDER HOST-SEND-SOUND",
-                       'ELSE ." tick " HOST-FRAMES @ . HOST-PCM-QUEUED . '
-                       'UTIME DROP >R FRAME UTIME DROP R> - . '
+        host = replace(host, "FRAME FAST-UPDATE",
+                       '." tick " HOST-FRAMES @ . HOST-PCM-QUEUED . '
+                       'UTIME DROP >R FRAME UTIME DROP R> - . FAST-UPDATE')
+        host = replace(host, "ELSE RENDER HOST-SEND-SOUND", 'ELSE '
                        'UTIME DROP >R RENDER UTIME DROP R> - . HOST-PCM-QUEUED . '
                        'HOST-PCM @ PCM-UNDERRUNS THROW . CR HOST-SEND-SOUND')
         host = replace(host, " 200 0 DO PIXELS", " UTIME DROP >R 200 0 DO PIXELS")

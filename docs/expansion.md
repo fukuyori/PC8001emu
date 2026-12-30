@@ -8,6 +8,8 @@
 | `EXP-PC8011`（1） | PC-8011のRAMを実装 | 32 KiB | 64 KiB |
 | `EXP-PC8012`（2） | PC-8012にPC-8012-02を4枚実装 | 128 KiB | 160 KiB |
 
+[SDカード用ローダー](disk.md#sdカード)を `--sd-loader` または[起動スクリプト](boot-script.md)の `SD-LOADER` で指定すると、拡張RAMの既定値は `8012` になります。`--expansion`、スクリプトの `EXPANSION`、既定値の順で優先します。`--sd` だけを指定した場合の既定値は `none` です。
+
 CPUから見えるアドレス空間は64 KiBです。拡張RAMは下位 `0000h`〜`7FFFh` に切り替えて使い、上位 `8000h`〜`FFFFh` は本体のRAMを使います。PC-8011とPC-8012用のRAMは別のバッファを用意し、構成を切り替えても混ざらないようにしています。
 
 メーカーの[PC-8000シリーズのカタログ](https://www.1000bit.it/ad/bro/nec/NECpc8000number2.pdf)で、PC-8011の32KB RAMと、PC-8012の拡張構成を確認しています。RAMカード4枚の制御と各ポートの動作は、主に[PC8001FabGLの実装](https://github.com/basara767676/PC8001FabGL/blob/8e3c59d81474a459cf4573953ab09503b1a5eae2/src/pc80vm.cpp)と照合しています。実機の全モードを測定して確認したものではありません。

@@ -1,10 +1,10 @@
 # PC8001emu
 
 Forth Sigma でPC-8001、PC-8001mkII、PC-8001mkIISRを再現するエミュレーターです。現在開発中です。
-機種は `--model`、BASICモードは `--mode` で選びます。
+機種とBASICモードは `--model`・`--mode` または起動スクリプトの `MODEL`・`MODE` で選べます。
 mkIISRはYM2203/ymfm音源機能を有効にしたSigmaで起動できます。ヘッドレス起動にも、この音源機能が必要です。
 実装対象は本体、PC-80S31、PCG-8100、本体ブザー、単音・3音サウンド、
-テープ・ディスクの読み書きです。実装と検証の範囲は[実装状況](docs/status.md)を参照してください。
+テープ・ディスク・[SDカード](docs/disk.md#sdカード)の読み書きです。実装と検証の範囲は[実装状況](docs/status.md)を参照してください。
 
 ## 現時点での確認
 
@@ -56,19 +56,31 @@ SRのN/N80/N80SR起動、4画面モード、かなCG、描画優先順位、割�
 
 ## 現在の開発版を起動する
 
-PowerShellでリポジトリのルートへ移動し、PATH上のSigmaで実行します。
+Windows・macOS・Linux共通の起動方法です。各OS用のSigmaをPATHに配置し、リポジトリのルートから直接実行します。
 
-```powershell
-.\scripts\run.ps1
+```sh
+sigma pc8001.fs
+# FORTH SIGMA EX を自動でロードし、起動したら手動操作に戻す
+sigma pc8001.fs --script roms/scripts/forth-sigma.boot
+# 初代PC-8001でSDから起動する場合（ファイルは利用者が用意）
+sigma pc8001.fs --sd sd.img --sd-loader loader.bin
 # mkIIのN80-BASICをディスク装置なしで起動する場合
-.\scripts\run.ps1 -SigmaPath sigma --model 8001mk2 --mode n80 --no-disk
+sigma pc8001.fs --model 8001mk2 --mode n80 --no-disk
 # SRのN80SR-BASICを起動する場合（音源機能付きSigma）
-.\scripts\run.ps1 -SigmaPath sigma --model 8001mk2sr --mode n80sr --no-disk
+sigma pc8001.fs --model 8001mk2sr --mode n80sr --no-disk
 # WAVを接続して起動する場合
-.\scripts\run.ps1 -SigmaPath sigma --tape 'roms/tape/example.wav'
+sigma pc8001.fs --tape 'roms/tape/example.wav'
 # CMT/T88に録音する場合（BASICでCSAVEを実行し、F12で終了）
-.\scripts\run.ps1 -SigmaPath sigma --record 'roms/tape/new.t88'
+sigma pc8001.fs --record 'roms/tape/new.t88'
 ```
+
+**SDカードの変更を残す場合**は、起動時に `--sd-output next.img` のように新しいファイル名を指定します。F11の「別名保存」はD88用です。SDカードは終了時に保存先を選べません。
+[SDカードの使い方](docs/disk.md#sdカード)を参照してください。
+
+[起動スクリプト](docs/boot-script.md#sdカードと拡張ramを指定する)では、SDローダーや拡張RAMも指定できます。
+
+個人用の起動スクリプトはGit管理対象外の `roms/scripts/` に置きます。上の例では `roms/FORTH-SIGMA-EX.cmt` を使います。
+[起動スクリプトの書き方](docs/boot-script.md) にBASICの自動実行とD88の交換例もあります。
 
 オプションは [CLIの説明](docs/cli.md)、SAVESYSによる単独版とInno Setupの作成は
 [ビルド手順](docs/build.md) を参照してください。Sigma 0.15.3で署名付きアプリの起動とインストーラー作成を確認済みです。
@@ -97,6 +109,9 @@ F10は選択中の構成をリセットします。F6/F7はPCGの操作で、SR�
 **F11** を押すと本体と音声出力が一時停止します。ドライブ0・1またはテープの「挿入…」「交換…」からファイルを選択します。
 ディスクはD88、テープはCMT・T88・WAVに対応します。テープは巻き戻しもできます。Esc、F11、または「閉じる」で戻ります。
 ファイルの選択だけでは実行しません。必要に応じてディスクはF10でリセットし、テープはBASICの `CLOAD` などで読み込みます。
+
+画面起動ではテープの高速読込が既定で有効です。加速中は音声が止まります。
+通常速度で読み込むには、F11の「高速読込（読込中は消音）」をオフにするか、起動時に `--tape-realtime` を指定してください。
 
 設定画面にはSigmaから起動できるTcl/Tk（`wish`）が必要です。PATHまたは環境変数 `SIGMA_WISH` で指定します。
 起動できない場合は従来のキーボード式ディスクメニューを表示します。テープは起動時に `--tape` で指定できます。

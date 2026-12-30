@@ -24,10 +24,75 @@ CREATE TEST-ARGS 64 2* CELLS ALLOT VARIABLE TEST-ARG# VARIABLE TEST-ARG-POS
  APP-BASIC @ 110 S" default BASIC110" CHECK APP-VOICES @ 3 S" default three voices" CHECK
  APP-EXPANSION @ EXP-NONE S" default expansion none" CHECK APP-BAUD @ 600 S" default tape600" CHECK
  APP-FRAMES @ 0 S" default window unlimited" CHECK
+ APP-TAPE-FAST @ TRUE S" default fast tape" CHECK
+ FRESH-APP S" --tape-realtime" ARG+ APP-PARSE APP-CONFIGURE
+ HOST-TAPE-FAST @ FALSE S" realtime tape" CHECK
+ FRESH-APP S" --tape-realtime" ARG+ S" --tape-fast" ARG+ APP-PARSE APP-CONFIGURE
+ HOST-TAPE-FAST @ TRUE S" last tape speed option wins" CHECK
  FRESH-APP S" --headless" ARG+ APP-PARSE APP-FRAMES @ 120 S" headless default bounded120" CHECK
+ S\" # test\r\nMODEL 8001mk2sr\r\nMODE n80sr\r\nNO-DISK\r\nSLEEP 10" S" .work/my startup.boot" WRITE-BLOB
+ FRESH-APP S" --headless" ARG+ S" --script" ARG+ S" .work/my startup.boot" ARG+ APP-PARSE
+ APP-FRAMES @ 0 S" headless script runs to completion" CHECK
+ APP-SCRIPT APP-SCRIPT# @ S" .work/my startup.boot" COMPARE 0 S" script filename" CHECK
+ APP-MODEL @ MODEL-SR S" script model" CHECK
+ APP-MODE @ MODE-SR S" script mode" CHECK
+ APP-NO-DISK @ TRUE S" script disconnects disk" CHECK BOOT-CLOSE
+ FRESH-APP S" --mode" ARG+ S" n" ARG+ S" --script" ARG+ S" .work/my startup.boot" ARG+
+ S" --model" ARG+ S" 8001mk2" ARG+ S" --disk0" ARG+ S" drive.d88" ARG+ APP-PARSE
+ APP-MODEL @ MODEL-MK2 S" CLI overrides script model" CHECK
+ APP-MODE @ MODE-N S" CLI overrides script mode" CHECK
+ APP-NO-DISK @ FALSE S" explicit disk overrides script NO-DISK" CHECK BOOT-CLOSE
+ FRESH-APP S" --script" ARG+ S" .work/my startup.boot" ARG+ S" --mode" ARG+ S" n80" ARG+ APP-PARSE
+ APP-MODEL @ MODEL-SR S" script supplies model for CLI mode" CHECK
+ APP-MODE @ MODE-N80 S" override only mode" CHECK BOOT-CLOSE
+ S\" MODE n80\nMODEL 8001mk2sr" S" .work/my startup.boot" WRITE-BLOB
+ FRESH-APP S" --script" ARG+ S" .work/my startup.boot" ARG+ APP-PARSE
+ APP-MODE @ MODE-N80 S" script selects non-default mode" CHECK BOOT-CLOSE
+ FRESH-APP S" --script" ARG+ S" .work/absent.boot" ARG+ S" --help" ARG+ APP-PARSE
+ BOOT-DATA @ 0 S" help skips script" CHECK
+ FRESH-APP APP-SCRIPT# @ 0 S" script path resets" CHECK
+ S" --script" ARG+ EXPECT-BAD
  HOST-PCM @ 0 S" parser does not open audio" CHECK
  DRIVE-IMAGES @ 0 S" parser does not open disks" CHECK
  TAPE-LOADED @ 0 S" parser does not open tape" CHECK ;
+: SCRIPT-ARGS ( a n -- )
+ FRESH-APP S" .work/cpm settings.boot" WRITE-BLOB
+ S" --script" ARG+ S" .work/cpm settings.boot" ARG+ ;
+: BAD-HEADER ( a n -- )
+ SCRIPT-ARGS ['] APP-PARSE CATCH BAD-BOOT S" invalid startup header" CHECK
+ BOOT-DATA @ 0 S" header error releases script" CHECK ;
+: TEST-STORAGE-HEADER ( -- )
+ S\" SD-LOADER \"loader.bin\"\nSD \"my card.img\"" SCRIPT-ARGS APP-PARSE
+ APP-SD APP-SD# @ S" my card.img" COMPARE 0 S" script SD path" CHECK
+ APP-SD-LOADER APP-SD-LOADER# @ S" loader.bin" COMPARE 0 S" script loader" CHECK
+ APP-EXPANSION @ EXP-PC8012 S" script loader defaults to 8012" CHECK
+ APP-NO-DISK @ TRUE S" script SD disables disk" CHECK BOOT-CLOSE
+ S\" EXPANSION none\nSD \"a.img\"\nSD-LOADER \"a.bin\"" SCRIPT-ARGS APP-PARSE
+ APP-EXPANSION @ EXP-NONE S" explicit none overrides loader default" CHECK BOOT-CLOSE
+ S\" SD \"a.img\"\nSD-LOADER \"a.bin\"\nEXPANSION 8012" SCRIPT-ARGS
+ S" --sd" ARG+ S" b.img" ARG+ S" --sd-loader" ARG+ S" b.bin" ARG+
+ S" --expansion" ARG+ S" 8011" ARG+ APP-PARSE
+ APP-SD APP-SD# @ S" b.img" COMPARE 0 S" CLI overrides SD" CHECK
+ APP-SD-LOADER APP-SD-LOADER# @ S" b.bin" COMPARE 0 S" CLI overrides loader" CHECK
+ APP-EXPANSION @ EXP-PC8011 S" CLI overrides expansion" CHECK BOOT-CLOSE
+ S" EXPANSION 8012" SCRIPT-ARGS APP-PARSE
+ APP-EXPANSION @ EXP-PC8012 S" standalone script expansion" CHECK BOOT-CLOSE
+ S" EXPANSION 8013" BAD-HEADER S" SD missing-quotes" BAD-HEADER
+ S\" SD \"\"" BAD-HEADER S\" SD-LOADER \"loader.bin\"" BAD-HEADER
+ S\" MODEL 8001mk2\nSD \"a.img\"" BAD-HEADER ;
+: TEST-SD-OPTIONS ( -- )
+ FRESH-APP S" --sd" ARG+ S" card.img" ARG+ S" --sd-loader" ARG+ S" loader.bin" ARG+
+ S" --sd-output" ARG+ S" result.img" ARG+ APP-PARSE APP-FIND-DISK-ROM
+ APP-DISK-ROM# @ 0 S" SD suppresses disk ROM discovery" CHECK
+ APP-EXPANSION @ EXP-PC8012 S" SD boot defaults to banked RAM" CHECK
+ APP-SD-OUTPUT APP-SD-OUTPUT# @ S" result.img" COMPARE 0 S" SD output path" CHECK
+ FRESH-APP S" --sd" ARG+ S" card.img" ARG+ APP-PARSE
+ APP-EXPANSION @ EXP-NONE S" standalone SD keeps default expansion" CHECK
+ FRESH-APP S" --sd" ARG+ S" card.img" ARG+ S" --disk0" ARG+ S" a.d88" ARG+ EXPECT-BAD
+ FRESH-APP S" --sd" ARG+ S" card.img" ARG+ S" --model" ARG+ S" 8001mk2" ARG+ EXPECT-BAD
+ FRESH-APP S" --sd-output" ARG+ S" result.img" ARG+ EXPECT-BAD
+ FRESH-APP S" --sd-loader" ARG+ S" loader.bin" ARG+ EXPECT-BAD
+ FRESH-APP S" --sd" ARG+ EXPECT-BAD ;
 : TEST-OPTIONS ( -- )
  FRESH-APP
  S" --basic" ARG+ S" 102" ARG+ S" --voices" ARG+ S" 1" ARG+
@@ -170,7 +235,7 @@ VARIABLE RESTORE-CALLS VARIABLE CLOSE-CALLS
  0<> TRUE S" failed startup reports error" CHECK
  CLOSE-CALLS @ 1 S" failed startup closes model audio exactly once" CHECK
  S" roms/system" ROM-DIR! ;
-TEST-DEFAULTS TEST-OPTIONS TEST-INVALID TEST-PATHS TEST-RECORD-OPTION TEST-MODELS TEST-AUDIO-LIFECYCLE
+TEST-DEFAULTS TEST-STORAGE-HEADER TEST-SD-OPTIONS TEST-OPTIONS TEST-INVALID TEST-PATHS TEST-RECORD-OPTION TEST-MODELS TEST-AUDIO-LIFECYCLE
 DEPTH 0 S" application parser stack balanced" CHECK
 : FINISH-APP ( -- ) CHECKS @ . ." app checks, " FAILURES @ . ." failures" CR FAILURES @ IF -4599 THROW THEN ;
 FINISH-APP BYE
