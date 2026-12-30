@@ -1,0 +1,267 @@
+; SIGMA STORM SR: tunes and effects on the YM2203. MUSIC runs from the interrupt of clock.asm,
+; sixty times a second, also from the RAM under the ROM.
+; FM channels 0-2: lead, bass, chord. SSG A: drums, B: tones of effects, C: noise of effects.
+
+; A = register, C = value. Keeps all but F.
+REG:
+PUSH AF
+REGB1:
+IN A,(44H)
+RLCA
+JR C,REGB1
+POP AF
+OUT (44H),A
+PUSH AF
+REGB2:
+IN A,(44H)
+RLCA
+JR C,REGB2
+LD A,C
+OUT (45H),A
+POP AF
+RET
+; pairs of register and value from HL, 255 ends
+REGS:
+LD A,(HL)
+INC HL
+CP 255
+RET Z
+LD C,(HL)
+INC HL
+CALL REG
+JR REGS
+
+; A sixteenth of a tune is six fields: a row of three notes, 0 for silence, 255 to hold.
+MUSIC:
+LD A,(MUON)
+OR A
+JR Z,EFFECTS
+LD HL,MUTICK
+DEC (HL)
+JR NZ,EFFECTS
+LD (HL),6
+LD HL,(MUPTR)
+LD B,0
+MUCHAN:
+LD A,(HL)
+INC HL
+CP 255
+CALL NZ,NOTEON
+INC B
+LD A,B
+CP 3
+JR NZ,MUCHAN
+LD (MUPTR),HL
+LD A,(MUPOS)
+LD B,A
+INC A
+AND 127
+LD (MUPOS),A
+JR NZ,MUDRUM
+LD HL,(MUBASE)
+LD (MUPTR),HL
+MUDRUM:
+; kick, hat, snare, hat in eighths
+LD A,B
+RRCA
+JR C,EFFECTS
+AND 3
+LD L,A
+ADD A,A
+ADD A,A
+ADD A,L
+LD L,A
+LD H,0
+LD DE,KIT
+ADD HL,DE
+LD C,(HL)
+INC HL
+LD A,1
+CALL REG
+LD C,(HL)
+INC HL
+LD A,(FXNOISE+1)
+OR A
+LD A,6
+CALL Z,REG
+LD C,(HL)
+INC HL
+INC A
+CALL REG
+LD C,(HL)
+INC HL
+LD A,11
+CALL REG
+LD C,(HL)
+INC A
+CALL REG
+LD C,16
+LD A,8
+CALL REG
+LD C,0
+LD A,13
+CALL REG
+
+; A field of the running effects: volume and what else, 255 ends.
+EFFECTS:
+LD HL,(FXTONE)
+LD A,H
+OR A
+JR Z,EFNOISE
+LD A,(HL)
+CP 255
+JR NZ,EFTONE
+XOR A
+LD (FXTONE+1),A
+LD (FXRANKT),A
+LD C,A
+LD A,9
+CALL REG
+JR EFNOISE
+EFTONE:
+LD C,A
+INC HL
+LD A,9
+CALL REG
+LD C,(HL)
+INC HL
+LD A,2
+CALL REG
+LD C,(HL)
+INC HL
+INC A
+CALL REG
+LD (FXTONE),HL
+EFNOISE:
+LD HL,(FXNOISE)
+LD A,H
+OR A
+RET Z
+LD A,(HL)
+CP 255
+JR NZ,EFHISS
+XOR A
+LD (FXNOISE+1),A
+LD (FXRANKN),A
+LD C,A
+LD A,10
+JP REG
+EFHISS:
+LD C,A
+INC HL
+LD A,10
+CALL REG
+LD C,(HL)
+INC HL
+LD A,6
+CALL REG
+LD (FXNOISE),HL
+RET
+
+; note A (0 or 12-107) on FM channel B. Keeps HL and B.
+NOTEON:
+PUSH HL
+LD L,A
+LD A,40
+LD C,B
+CALL REG
+LD A,L
+OR A
+JR Z,NOTEND
+LD H,0
+ADD HL,HL
+LD DE,NOTES-24
+ADD HL,DE
+LD C,(HL)
+INC HL
+LD A,164
+ADD A,B
+CALL REG
+LD C,(HL)
+SUB 4
+CALL REG
+LD A,240
+OR B
+LD C,A
+LD A,40
+CALL REG
+NOTEND:
+POP HL
+RET
+
+; TUNE ( n -- ) 0 stage, 1 title, 2 boss, 3 silence
+XTUNE:
+CALL TAKE
+DI
+PUSH HL
+XOR A
+LD (MUON),A
+LD HL,PATCHES
+CALL REGS
+POP HL
+LD A,L
+CP 3
+JR NC,TUNEND
+ADD A,A
+LD L,A
+LD H,0
+LD BC,TUNES
+ADD HL,BC
+LD A,(HL)
+INC HL
+LD H,(HL)
+LD L,A
+LD (MUBASE),HL
+LD (MUPTR),HL
+XOR A
+LD (MUPOS),A
+INC A
+LD (MUTICK),A
+LD (MUON),A
+TUNEND:
+EI
+RET
+; SFX ( n -- )
+XSFX:
+CALL TAKE
+LD A,L
+; Effect A: 0 shot 1 hit 2 gem 3 power 4 laser 5 lost 6 warning, 7 pop 8 boom 9 bomb.
+; A higher number is not cut off by a lower one of its kind. Keeps all registers.
+SOUND:
+PUSH AF
+PUSH BC
+PUSH HL
+LD C,A
+INC C
+LD HL,FXRANKT
+CP 7
+JR C,SFRANK
+LD HL,FXRANKN
+SFRANK:
+LD A,C
+CP (HL)
+JR C,SFLOW
+DI
+LD (HL),C
+ADD A,A
+LD L,A
+LD H,0
+LD A,C
+LD BC,FXTAB-2
+ADD HL,BC
+LD C,(HL)
+INC HL
+LD B,(HL)
+CP 8
+JR NC,SFNOISE
+LD (FXTONE),BC
+JR SFON
+SFNOISE:
+LD (FXNOISE),BC
+SFON:
+EI
+SFLOW:
+POP HL
+POP BC
+POP AF
+RET
