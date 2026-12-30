@@ -49,6 +49,10 @@ proc ::padTest::run {root} {
     ::pcpad::save $data $literal $c
     expect [::pcpad::names $data] [list $literal $game] "reselect"
     expect [::pcpad::load $data $game] $b "other profile preserved"
+    set arrows [lreplace $default 32 35 65 66 81 80]
+    ::pcpad::save $data Arrows $arrows
+    expect [::pcpad::load $data Arrows] $arrows "arrow keys preserved"
+    ::pcpad::save $data $literal $c
     ::pcpad::save $tape Tape $b
     expect [::pcpad::resolve $paths] [list 2 Tape $b] "tape preference"
     set copy [file join $root renamed.wav]
@@ -58,7 +62,7 @@ proc ::padTest::run {root} {
     expect [llength $::pcpad::warning] 1 "read failure reported"
     writeBytes $tape "[string repeat x 262144]y"
     expect [::pcpad::names $tape] {} "final partial block hashed"
-    foreach bad [list [lrange $a 0 38] [linsert $a end 1] [lreplace $a 0 0 80] \
+    foreach bad [list [lrange $a 0 38] [linsert $a end 1] [lreplace $a 0 0 82] \
                       [lreplace $a 0 0 -1] [lreplace $a 0 0 {not a key}]] {
         expect [catch {::pcpad::save $data $game $bad}] 1 "reject invalid mapping"
     }

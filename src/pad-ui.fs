@@ -14,11 +14,11 @@ CREATE PAD-NAME 256 ALLOT
  APP-TAPE TAPE-LOADED @ IF APP-TAPE# @ ELSE 0 THEN PAD-PATH
  S" ::pcpad::activate" TCL ;
 : PAD-IMPORT ( -- )
- \ Printable ASCII 33..112 encodes matrix indices; tilde means unassigned.
+ \ Printable ASCII 33..114 encodes keys 0..81; tilde means unassigned.
  S" ::pcpad::encoded" TCL-EVAL PAD-SLOTS <> IF DROP -4623 THROW THEN { a }
  FALSE PAD-ENABLED !
  PAD-SLOTS 0 DO
-  a I + C@ 33 - DUP 80 U< IF TRUE PAD-ENABLED ! ELSE DROP 255 THEN
+  a I + C@ 33 - DUP PAD-KEYS U< IF TRUE PAD-ENABLED ! ELSE DROP 255 THEN
   PAD-MAP I + C!
  LOOP ;
 : PAD-NUMBER ( u -- ) 0 <# #S #> MEDIA-ADD 32 MEDIA-BYTE ;

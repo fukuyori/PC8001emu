@@ -9,12 +9,13 @@ namespace eval ::pcpad {
         dict set keys $k [expr {[scan $k %c]-48}]
     }
     foreach n {0 1 2 3 4 5 6 7 8 9} {dict set keys $n [expr {48+$n}]}
-    foreach {k v} {SHIFT 70 CTRL 71 GRPH 68 ↑ 65 → 66 HOME 64 DEL 67 F1 73 F2 74 F3 75 F4 76 F5 77} {
+    foreach {k v} {SHIFT 70 CTRL 71 GRPH 68 ↑ 65 → 66 ← 80 ↓ 81 HOME 64 DEL 67 F1 73 F2 74 F3 75 F4 76 F5 77} {
         dict set keys $k $v
     }
     foreach {k v} {テンキー* 10 テンキー+ 11 テンキー. 14 @ 16 [ 43 ] 45 ^ 46 - 47 : 58 ; 59 , 60 . 61 / 62 _ 63 KANA 69} {
         dict set keys $k $v
     }
+    # 80 and 81 are not matrix indices: gamepad.fs sends SHIFT+right / SHIFT+up.
     variable labels {}
     for {set i 0} {$i < 80} {incr i} {dict set labels $i "キー番号 $i"}
     dict for {k v} $keys {dict set labels $v $k}
@@ -77,9 +78,10 @@ proc ::pcpad::assign {} {
     lset draft $i [dict get $keys $choice]
     redraw
 }
-proc ::pcpad::preset {} {
+proc ::pcpad::preset {up right down left} {
     variable draft
-    foreach i {32 33 34 35 36 37 38 39 0 1 2 3} key {8 6 2 4 4 6 8 2 78 42 40 15} {
+    foreach i {32 33 34 35 36 37 38 39 0 1 2 3} \
+        key [list $up $right $down $left $left $right $up $down 78 42 40 15] {
         lset draft $i $key
     }
     redraw
@@ -254,9 +256,10 @@ proc ::pcpad::editor {} {
     ttk::label $f.sel -textvariable ::pcpad::selected -font TkHeadingFont
     ttk::combobox $f.key -state readonly -values [dict keys $keys] -textvariable ::pcpad::choice -width 17
     bind $f.key <<ComboboxSelected>> ::pcpad::assign
-    ttk::button $f.basic -text "テンキー操作を割り当て" -command ::pcpad::preset
+    ttk::button $f.basic -text "テンキー操作を割り当て" -command {::pcpad::preset 8 6 2 4}
+    ttk::button $f.arrow -text "矢印キー操作を割り当て" -command {::pcpad::preset 65 66 81 80}
     ttk::button $f.reset -text "すべて解除" -command {set ::pcpad::draft [lrepeat 40 255]; ::pcpad::redraw}
-    foreach w {h live sel key basic reset} {grid $f.$w -sticky ew -pady 4}
+    foreach w {h live sel key basic arrow reset} {grid $f.$w -sticky ew -pady 4}
     ttk::label .pad.notice -textvariable ::pcpad::notice -foreground #a33120 -wraplength 500
     grid .pad.notice -row 6 -column 0 -columnspan 4 -padx 14 -sticky w
     ttk::frame .pad.actions

@@ -44,7 +44,14 @@ VARIABLE HAS-FOCUS
  0 INPUT-MASK ! HOST-POLL
  0 PORT@ 255 S" disconnect releases pad keys" CHECK
  2 PORT@ $FD S" disconnect keeps keyboard" CHECK
- 80 PAD-MAP C! 1 INPUT-MASK ! HOST-POLL
+ 65 PAD-MAP C! 66 PAD-MAP 1+ C! 81 PAD-MAP 2 + C! 80 PAD-MAP 3 + C!
+ 1 INPUT-MASK ! HOST-POLL 8 PORT@ $FD S" arrow up" CHECK
+ 2 INPUT-MASK ! HOST-POLL 8 PORT@ $FB S" arrow right" CHECK
+ 4 INPUT-MASK ! HOST-POLL 8 PORT@ $BD S" arrow down is shift up" CHECK
+ 8 INPUT-MASK ! HOST-POLL 8 PORT@ $BB S" arrow left is shift right" CHECK
+ 10 PORT@ 255 S" arrow codes stay out of row 10" CHECK
+ 0 INPUT-MASK ! HOST-POLL 8 PORT@ 255 S" arrow release frees shift" CHECK
+ 82 PAD-MAP C! 1 INPUT-MASK ! HOST-POLL
  10 PORT@ 255 S" invalid key ignored" CHECK
  DEPTH 0 S" stack balanced" CHECK ;
 TEST-PAD-MASK TEST-PAD-KEYS CHECKS @ . ." gamepad checks, " FAILURES @ . ." failures" CR

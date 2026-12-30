@@ -37,7 +37,7 @@ proc ::pcpad::checkProfile {name mapping} {
     }
     if {[llength $mapping] != 40} {error "割り当ての数が正しくありません。"}
     foreach key $mapping {
-        if {![string is integer -strict $key] || ($key != 255 && ($key < 0 || $key > 79))} {
+        if {![string is integer -strict $key] || ($key != 255 && ($key < 0 || $key > 81))} {
             error "キー番号が正しくありません。"
         }
     }
